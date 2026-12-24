@@ -4,16 +4,20 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
+  Building2,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Cog,
+  Eye,
+  EyeOff,
   Globe,
   Headphones,
   Heart,
   HelpCircle,
   Image as ImageIcon,
+  Lock,
   Mail,
   Menu,
   Package,
@@ -59,6 +63,16 @@ import {
   type UIStrings,
 } from './i18n'
 import { useStoreSync } from '../shared/useStoreSync'
+import { ProductDetailPage } from './components/ProductDetailPage'
+import {
+  CartPage,
+  CategoryPage,
+  CheckoutPage,
+  ContactPage,
+  HelpCenterPage,
+  OrdersPage,
+  WishlistPage,
+} from './components/EcommercePages'
 
 function Icons8Icon({
   src,
@@ -90,7 +104,7 @@ function Icons8Icon({
 }
 
 function App() {
-  const { products: storeProducts, categories, siteContent, mutateStore } = useStoreSync()
+  const { products: storeProducts, categories, siteContent, transactions, mutateStore } = useStoreSync()
 
   const products = useMemo(
     () => storeProducts.filter((p) => p.status === 'Active'),
@@ -119,6 +133,10 @@ function App() {
   const [userName, setUserName] = useState<string | null>(null)
   const [authEmail, setAuthEmail] = useState('')
   const [authName, setAuthName] = useState('')
+  const [authMode, setAuthMode] = useState<'signin' | 'register'>('signin')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authCompany, setAuthCompany] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   const [initialLocale] = useState(() => {
     const detected = detectBrowserLocale()
@@ -445,7 +463,14 @@ function App() {
     setSearchScope('All Categories')
     setCategoryMenuOpen(false)
     setMobileMenuOpen(false)
-    document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' })
+    if (category === 'All parts') {
+      navigateTo('#/')
+      setTimeout(() => {
+        document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' })
+      }, 60)
+      return
+    }
+    navigateTo(`#/category/${encodeURIComponent(category)}`)
   }
 
   const addToCart = (product: Product, qty = 1) => {
@@ -465,10 +490,27 @@ function App() {
     notify(`${getLocalizedProductCopy(product, normalizedLang, dynamicProductMap[normalizedLang]).name} ${t.toasts.addedToCart}`)
   }
 
+  const [routeHash, setRouteHash] = useState<string>(() => window.location.hash || '#/')
+  const [lastPlacedOrderId, setLastPlacedOrderId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onHashChange = () => setRouteHash(window.location.hash || '#/')
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  const navigateTo = (hash: string) => {
+    const normalized = hash.startsWith('#') ? hash : `#${hash}`
+    if (window.location.hash !== normalized) {
+      window.location.hash = normalized
+    }
+    setRouteHash(normalized)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const openQuickView = (product: Product) => {
-    setQuickViewProduct(product)
-    setQuickViewQty(1)
     setRecentlyViewedIds((prev) => [product.id, ...prev.filter((id) => id !== product.id)].slice(0, 4))
+    navigateTo(`#/product/${product.id}`)
   }
 
   const toggleFavorite = (product: Product) => {
@@ -557,7 +599,15 @@ function App() {
             </span>
           </p>
           <nav aria-label={t.contactUs}>
-            <a href="#footer">{t.contactUs}</a>
+            <a
+              href="#/contact"
+              onClick={(e) => {
+                e.preventDefault()
+                navigateTo('#/contact')
+              }}
+            >
+              {t.contactUs}
+            </a>
 
             <div className="topline-locale-group" ref={localeMenuRef}>
               <div className="topline-dropdown-wrap">
@@ -680,7 +730,16 @@ function App() {
             <Menu size={22} />
           </button>
 
-          <a className="brand" href="#top" aria-label="AutozPro home">
+          <a
+            className="brand"
+            href="#/"
+            aria-label="Home"
+            onClick={(e) => {
+              e.preventDefault()
+              setActiveCategory('All parts')
+              navigateTo('#/')
+            }}
+          >
             <span className="brand-mark">
               <Cog size={30} strokeWidth={2.5} />
             </span>
@@ -772,7 +831,7 @@ function App() {
           </form>
 
           <div className="header-quicklinks">
-            <button className="help-link" onClick={() => setHelpModalOpen(true)}>
+            <button className="help-link" onClick={() => navigateTo('#/help')}>
               <Headphones size={20} />
               <span>{t.helpCenter}</span>
             </button>
@@ -780,7 +839,7 @@ function App() {
             <button
               className="header-icon"
               aria-label={`Saved items (${favorites.length})`}
-              onClick={() => setWishlistOpen(true)}
+              onClick={() => navigateTo('#/wishlist')}
             >
               <Heart size={20} />
               {favorites.length > 0 && <i>{favorites.length}</i>}
@@ -789,7 +848,7 @@ function App() {
             <button
               className="header-cart"
               aria-label={`Cart with ${cartCount} items`}
-              onClick={() => setCartOpen(true)}
+              onClick={() => navigateTo('#/cart')}
             >
               <span className="cart-icon">
                 <ShoppingCart size={21} />
@@ -802,9 +861,197 @@ function App() {
             </button>
           </div>
         </div>
+
+        <nav className="header-category-strip" aria-label="Shop by category">
+          <div className="page-width header-category-inner">
+            {categories.map((item) => {
+              const FallbackIcon = CATEGORY_ICONS[item.iconKey] || Package
+              const isSelected =
+                routeHash === `#/category/${encodeURIComponent(item.name)}` ||
+                (routeHash === '#/' && activeCategory === item.name)
+              return (
+                <button
+                  type="button"
+                  key={item.id || item.name}
+                  className={`header-cat-btn ${isSelected ? 'is-active' : ''}`}
+                  onClick={() => selectCategoryAndScroll(item.name)}
+                >
+                  <span className={`header-cat-ico icon-${item.color}`}>
+                    <Icons8Icon src={photo(item.icons8, 96)} fallback={FallbackIcon} size={22} />
+                  </span>
+                  <span>{localizeCat(item.name)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </nav>
       </header>
 
       <main id="top">
+        {(() => {
+          if (routeHash.startsWith('#/category/')) {
+            const catName = decodeURIComponent(routeHash.replace('#/category/', ''))
+            const catMeta = categories.find(
+              (c) => c.name.toLowerCase() === catName.toLowerCase(),
+            )
+            return (
+              <CategoryPage
+                categoryName={catMeta?.name || catName}
+                categoryMeta={catMeta}
+                products={products}
+                favorites={favorites}
+                formatMoney={formatMoney}
+                onBackHome={() => navigateTo('#/')}
+                onOpenProduct={openQuickView}
+                onAddToCart={(prod) => addToCart(prod, 1)}
+                onToggleFavorite={toggleFavorite}
+              />
+            )
+          }
+          if (routeHash === '#/contact') {
+            return (
+              <ContactPage
+                brandName={`${siteContent.brandMain || 'JUNQIAO'} ${siteContent.brandHighlight || 'TOOLS'}`}
+                phone={siteContent.footer.phone}
+                email={siteContent.footer.email}
+                hours={siteContent.footer.hours}
+                onBackHome={() => navigateTo('#/')}
+                onOpenHelp={() => navigateTo('#/help')}
+                notify={notify}
+              />
+            )
+          }
+          if (routeHash === '#/help') {
+            return (
+              <HelpCenterPage
+                onBackHome={() => navigateTo('#/')}
+                onOpenContact={() => navigateTo('#/contact')}
+                onOpenOrders={() => navigateTo('#/orders')}
+              />
+            )
+          }
+          if (routeHash.startsWith('#/product/')) {
+            const pid = Number(routeHash.replace('#/product/', ''))
+            const pdpProduct = products.find((p) => p.id === pid) || products[0]
+            if (pdpProduct) {
+              const related = products
+                .filter((p) => p.category === pdpProduct.category && p.id !== pdpProduct.id)
+                .slice(0, 5)
+              return (
+                <ProductDetailPage
+                  product={pdpProduct}
+                  relatedProducts={related}
+                  isFavorite={favorites.includes(pdpProduct.id)}
+                  formatMoney={formatMoney}
+                  onBackHome={() => navigateTo('#/')}
+                  onSelectCategory={(cat) => {
+                    navigateTo('#/')
+                    selectCategoryAndScroll(cat)
+                  }}
+                  onAddToCart={(prod, qty) => addToCart(prod, qty)}
+                  onBuyNow={(prod, qty) => {
+                    addToCart(prod, qty)
+                    navigateTo('#/checkout')
+                  }}
+                  onToggleFavorite={(id) => {
+                    const p = products.find((x) => x.id === id)
+                    if (p) toggleFavorite(p)
+                  }}
+                  onOpenProduct={openQuickView}
+                />
+              )
+            }
+          }
+          if (routeHash === '#/cart') {
+            const cartItems = Object.entries(cart)
+              .filter(([, q]) => q > 0)
+              .map(([id, q]) => ({ product: products.find((p) => p.id === Number(id))!, qty: q }))
+              .filter((e) => Boolean(e.product))
+            return (
+              <CartPage
+                items={cartItems}
+                subtotal={subtotal}
+                freeShipThreshold={freeShippingThreshold}
+                formatMoney={formatMoney}
+                onUpdateQty={setQuantity}
+                onRemove={(id) => setQuantity(id, -9999)}
+                onOpenProduct={openQuickView}
+                onContinueShopping={() => navigateTo('#/')}
+                onProceedCheckout={() => navigateTo('#/checkout')}
+              />
+            )
+          }
+          if (routeHash === '#/checkout') {
+            const cartItems = Object.entries(cart)
+              .filter(([, q]) => q > 0)
+              .map(([id, q]) => ({ product: products.find((p) => p.id === Number(id))!, qty: q }))
+              .filter((e) => Boolean(e.product))
+            return (
+              <CheckoutPage
+                items={cartItems}
+                subtotal={subtotal}
+                freeShipThreshold={freeShippingThreshold}
+                defaultEmail={authEmail}
+                defaultName={authName}
+                formatMoney={formatMoney}
+                onBackToCart={() => navigateTo('#/cart')}
+                onPlaceOrder={({ customer, email, paymentMethod, total }) => {
+                  const ordId = `ORD-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`
+                  const summary = cartItems.map((i) => `${i.qty}× ${i.product.sku}`).join(', ')
+                  const count = cartItems.reduce((s, i) => s + i.qty, 0)
+                  mutateStore((prev) => ({
+                    ...prev,
+                    transactions: [
+                      {
+                        id: ordId,
+                        customer,
+                        email,
+                        date: new Date().toISOString().slice(0, 10),
+                        itemsCount: count,
+                        itemsSummary: summary,
+                        total,
+                        paymentMethod,
+                        status: 'Paid',
+                      },
+                      ...prev.transactions,
+                    ],
+                  }))
+                  setCart({})
+                  setLastPlacedOrderId(ordId)
+                  notify(`Order ${ordId} placed!`)
+                  navigateTo('#/orders')
+                  return ordId
+                }}
+              />
+            )
+          }
+          if (routeHash === '#/orders') {
+            return (
+              <OrdersPage
+                orders={transactions}
+                lastPlacedOrderId={lastPlacedOrderId}
+                formatMoney={formatMoney}
+                onContinueShopping={() => navigateTo('#/')}
+              />
+            )
+          }
+          if (routeHash === '#/wishlist') {
+            return (
+              <WishlistPage
+                items={products.filter((p) => favorites.includes(p.id))}
+                formatMoney={formatMoney}
+                onOpenProduct={openQuickView}
+                onAddToCart={(prod) => addToCart(prod, 1)}
+                onRemove={(id) => {
+                  const p = products.find((x) => x.id === id)
+                  if (p) toggleFavorite(p)
+                }}
+                onContinueShopping={() => navigateTo('#/')}
+              />
+            )
+          }
+          return (
+            <>
         <a href="#deals" className="promo-marquee" aria-label={siteContent.dealsTitle || t.dealsTitle}>
           <div className="marquee-track">
             {[0, 1].map((dup) => (
@@ -847,6 +1094,9 @@ function App() {
         </a>
 
         <section className="hero page-width" aria-label={siteContent.dealsTitle || t.dealsTitle}>
+          <div className="hero-skyline-backdrop" aria-hidden="true">
+            <img src="/__uploads/hero-skyline-bg.png" alt="" />
+          </div>
           <div className="hero-diagonal-canvas" aria-hidden="true" />
           {siteContent.hero.title || siteContent.hero.image ? (
             <>
@@ -1005,27 +1255,6 @@ function App() {
               </div>
             </div>
           )}
-        </section>
-
-        <section className="category-rail page-width" id="category-rail" aria-label="Shop categories">
-          <div className="category-list" id="category-list">
-            {categories.map((item) => {
-              const FallbackIcon = CATEGORY_ICONS[item.iconKey] || Package
-              return (
-                <button
-                  className={`category-shortcut ${activeCategory === item.name ? 'is-selected' : ''}`}
-                  key={item.id || item.name}
-                  onClick={() => selectCategoryAndScroll(item.name)}
-                >
-                  <span className={`category-icon icon-${item.color}`}>
-                    <Icons8Icon src={photo(item.icons8, 120)} fallback={FallbackIcon} size={38} />
-                  </span>
-                  <b>{localizeCat(item.name)}</b>
-                  <small>{localizeCatCount(item.name)}</small>
-                </button>
-              )
-            })}
-          </div>
         </section>
 
         <section className="promo-grid page-width" aria-label={t.dealsTitle}>
@@ -1686,120 +1915,139 @@ function App() {
             )
           })}
         </section>
+            </>
+          )
+        })()}
       </main>
 
       <footer className="footer" id="footer">
-        <div className="footer-top page-width">
+        <div className="footer-garden-backdrop" aria-hidden="true">
+          <img src="/__uploads/footer-construction-skyline.png?v=2" alt="" loading="lazy" />
+        </div>
+        <div className="footer-top page-width footer-redesign-grid">
           <div className="footer-brand">
-            <a className="brand footer-logo" href="#top">
+            <a
+              className="brand footer-logo"
+              href="#/"
+              onClick={(e) => {
+                e.preventDefault()
+                navigateTo('#/')
+              }}
+            >
               <span className="brand-mark">
-                <Cog size={28} />
+                <Cog size={26} />
               </span>
               <span>
-                {siteContent.brandMain || 'AUTOZ'}
-                <span className="brand-pro">{siteContent.brandHighlight || 'PRO'}</span>
+                {siteContent.brandMain || 'JUNQIAO'}
+                <span className="brand-pro">{siteContent.brandHighlight || 'TOOLS'}</span>
               </span>
             </a>
-            <p>
-              {siteContent.footer.tagline ? (
-                siteContent.footer.tagline
-              ) : (
-                <>
-                  {t.footerTagline1}
-                  <br />
-                  {t.footerTagline2}
-                </>
-              )}
+            <p className="footer-tagline">
+              {siteContent.footer.tagline || `${t.footerTagline1} ${t.footerTagline2}`}
             </p>
-            <div className="social-row">
-              <button aria-label="Instagram" onClick={() => notify('AutozPro · Instagram')}>
-                <Icons8Icon
-                  src="https://img.icons8.com/fluency/48/instagram-new.png"
-                  fallback={Star}
-                  size={18}
-                />
-              </button>
-              <button aria-label="Facebook" onClick={() => notify('AutozPro · Facebook')}>
-                <Icons8Icon
-                  src="https://img.icons8.com/fluency/48/facebook-new.png"
-                  fallback={Star}
-                  size={18}
-                />
-              </button>
-              <button aria-label="YouTube" onClick={() => notify('AutozPro · YouTube')}>
-                <Icons8Icon
-                  src="https://img.icons8.com/fluency/48/youtube-play.png"
-                  fallback={Star}
-                  size={18}
-                />
-              </button>
+            <div className="footer-direct-meta">
+              {siteContent.footer.phone && (
+                <a href={`tel:${siteContent.footer.phone}`}>{siteContent.footer.phone}</a>
+              )}
+              {siteContent.footer.email && (
+                <a href={`mailto:${siteContent.footer.email}`}>{siteContent.footer.email}</a>
+              )}
+              {siteContent.footer.hours && <span>{siteContent.footer.hours}</span>}
             </div>
           </div>
 
           <FooterColumn
             title={t.shopCol}
-            links={[
-              { label: t.shopAllParts, onClick: () => selectCategoryAndScroll('All parts') },
-              {
-                label: siteContent.dealsTitle || t.dealsTitle,
-                onClick: () => document.getElementById('deals')?.scrollIntoView({ behavior: 'smooth' }),
-              },
-              { label: localizeCat(primaryShowcaseCat), onClick: () => selectCategoryAndScroll(primaryShowcaseCat) },
-              { label: localizeCat(secondaryShowcaseCat), onClick: () => selectCategoryAndScroll(secondaryShowcaseCat) },
-            ]}
+            links={categories.slice(0, 5).map((cat) => ({
+              label: localizeCat(cat.name),
+              onClick: () => selectCategoryAndScroll(cat.name),
+            }))}
           />
+
           <FooterColumn
             title={t.customerCareCol}
             links={[
-              { label: `${t.helpCenter} & FAQ`, onClick: () => setHelpModalOpen(true) },
-              { label: t.shippingDelivery, onClick: () => setHelpModalOpen(true) },
-              { label: t.returnsRefunds, onClick: () => setHelpModalOpen(true) },
-              { label: t.yourWishlist, onClick: () => setWishlistOpen(true) },
-            ]}
-          />
-          <FooterColumn
-            title={t.aboutCol}
-            links={[
-              { label: t.fitmentPromise, onClick: () => setHelpModalOpen(true) },
-              { label: t.garageEyebrow, onClick: () => setGuidesModalOpen(true) },
-              { label: t.signInRegister, onClick: () => setAuthModalOpen(true) },
-              { label: t.shoppingCart, onClick: () => setCartOpen(true) },
+              { label: t.helpCenter, onClick: () => navigateTo('#/help') },
+              { label: t.contactUs, onClick: () => navigateTo('#/contact') },
+              { label: 'My Orders', onClick: () => navigateTo('#/orders') },
+              { label: t.shoppingCart, onClick: () => navigateTo('#/cart') },
+              { label: t.yourWishlist, onClick: () => navigateTo('#/wishlist') },
             ]}
           />
 
-          <div className="footer-contact">
-            <span className="footer-title">{t.needHand}</span>
-            {siteContent.footer.phone && (
-              <a href={`tel:${siteContent.footer.phone}`}>{siteContent.footer.phone}</a>
-            )}
-            {siteContent.footer.hours && <span>{siteContent.footer.hours}</span>}
-            {siteContent.footer.email && (
-              <a href={`mailto:${siteContent.footer.email}`}>{siteContent.footer.email}</a>
-            )}
-            <button type="button" className="footer-link-btn" onClick={() => setHelpModalOpen(true)}>
-              {t.helpCenter}
-            </button>
-            <button type="button" className="footer-link-btn" onClick={() => setCartOpen(true)}>
-              {t.shoppingCart}
-            </button>
+          <FooterColumn
+            title={`About ${siteContent.brandMain || 'JUNQIAO'} ${siteContent.brandHighlight || 'TOOLS'}`}
+            links={[
+              { label: 'Shop All Tools', onClick: () => selectCategoryAndScroll('All parts') },
+              {
+                label: siteContent.dealsTitle || t.dealsTitle,
+                onClick: () => {
+                  navigateTo('#/')
+                  setTimeout(() => {
+                    document.getElementById('deals')?.scrollIntoView({ behavior: 'smooth' })
+                  }, 60)
+                },
+              },
+              { label: t.signInRegister, onClick: () => setAuthModalOpen(true) },
+              { label: 'Warranty & Returns', onClick: () => navigateTo('#/help') },
+            ]}
+          />
+
+          <div className="footer-payments-col">
+            <span className="footer-title">Verified Payments &amp; Trade</span>
+            <p className="footer-pay-note">
+              Encrypted checkout &amp; global 20ft / 40ft container T/T wire settlement.
+            </p>
+            <div className="footer-pay-badges">
+              <span className="footer-pay-card" title="Visa">
+                <svg viewBox="0 0 48 16" width="38" height="14" aria-label="Visa">
+                  <text x="2" y="13" fill="#1434CB" fontFamily="Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize="14" letterSpacing="-0.5">VISA</text>
+                </svg>
+              </span>
+              <span className="footer-pay-card" title="Mastercard">
+                <svg viewBox="0 0 36 22" width="30" height="18" aria-label="Mastercard">
+                  <circle cx="13" cy="11" r="8" fill="#EB001B" />
+                  <circle cx="23" cy="11" r="8" fill="#F79E1B" fillOpacity="0.9" />
+                </svg>
+              </span>
+              <span className="footer-pay-card" title="Apple Pay">
+                <svg viewBox="0 0 58 20" width="46" height="16" aria-label="Apple Pay">
+                  <path d="M13.6 6.2c-.6.7-1.6 1.3-2.6 1.2-.1-1 .4-2.1 1-2.7.6-.7 1.7-1.2 2.5-1.2.1 1-.3 2-.9 2.7zm.9 1.4c-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.3 2.8 2.2 1.1 0 1.6-.7 2.9-.7 1.4 0 1.8.7 3 .7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.6 0-2.2 1.8-3.3 1.9-3.4-1-1.6-2.7-1.7-3.1-1.7z" fill="#000" transform="translate(-1,-1) scale(0.82)" />
+                  <text x="19" y="14.5" fill="#000" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="11.5">Pay</text>
+                </svg>
+              </span>
+              <span className="footer-pay-card" title="Google Pay">
+                <svg viewBox="0 0 56 20" width="46" height="16" aria-label="Google Pay">
+                  <path d="M14.2 10.2c0-.5 0-.9-.1-1.3H8.5v2.5h3.2c-.1.7-.6 1.4-1.2 1.8v1.5h2c1.1-1 1.7-2.6 1.7-4.5z" fill="#4285F4"/>
+                  <path d="M8.5 16c1.6 0 3-.5 4-1.4l-2-1.5c-.5.4-1.2.6-2 .6-1.5 0-2.8-1-3.3-2.4H3.2v1.6C4.2 14.8 6.2 16 8.5 16z" fill="#34A853"/>
+                  <path d="M5.2 11.3c-.1-.4-.2-.8-.2-1.3s.1-.9.2-1.3V7.1H3.2C2.7 8 2.5 9 2.5 10s.2 2 .7 2.9l2-1.6z" fill="#FBBC04"/>
+                  <path d="M8.5 6.3c.9 0 1.7.3 2.3.9l1.7-1.7C11.5 4.6 10.1 4 8.5 4 6.2 4 4.2 5.2 3.2 7.1l2 1.6c.5-1.4 1.8-2.4 3.3-2.4z" fill="#EA4335"/>
+                  <text x="19" y="14" fill="#3C4043" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="11">Pay</text>
+                </svg>
+              </span>
+              <span className="footer-pay-card is-wire" title="International Wire T/T">
+                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                  <path d="M8 1L1 5v1h14V5L8 1zm-5 6v5h2V7H3zm4 0v5h2V7H7zm4 0v5h2V7h-2zM1 13v2h14v-2H1z" fill="#0f172a"/>
+                </svg>
+                <b>WIRE T/T</b>
+              </span>
+            </div>
           </div>
         </div>
+
         <div className="footer-bottom page-width">
           <span>{siteContent.footer.copyright || t.copyright}</span>
           <div>
-            <a href="#footer" onClick={() => setHelpModalOpen(true)}>
+            <button type="button" className="footer-bottom-link" onClick={() => navigateTo('#/help')}>
               {t.privacy}
-            </a>
-            <a href="#footer" onClick={() => setHelpModalOpen(true)}>
+            </button>
+            <button type="button" className="footer-bottom-link" onClick={() => navigateTo('#/help')}>
               {t.terms}
-            </a>
-            <a href="#footer" onClick={() => setHelpModalOpen(true)}>
-              {t.accessibility}
-            </a>
+            </button>
+            <button type="button" className="footer-bottom-link" onClick={() => navigateTo('#/contact')}>
+              {t.contactUs}
+            </button>
           </div>
-          <span>
-            {t.builtForEveryMile} <span className="footer-heart">♥</span>
-          </span>
         </div>
       </footer>
 
@@ -2245,7 +2493,7 @@ function App() {
         )
       })()}
 
-      {/* Sign In Modal */}
+      {/* Redesigned Split Auth Modal (Sign In / Register) */}
       {authModalOpen && (
         <div
           className="modal-backdrop"
@@ -2253,7 +2501,7 @@ function App() {
             if (event.currentTarget === event.target) setAuthModalOpen(false)
           }}
         >
-          <div className="modal-card" role="dialog" aria-modal="true" aria-label={t.signInRegister}>
+          <div className="auth-modal-shell" role="dialog" aria-modal="true" aria-label={t.signInRegister}>
             <button
               className="close-drawer modal-close"
               aria-label="Close sign in"
@@ -2261,33 +2509,132 @@ function App() {
             >
               <X size={18} />
             </button>
-            <span className="section-eyebrow">{t.accountEyebrow}</span>
-            <h2>{t.signInCreateAccount}</h2>
-            <p className="modal-subtitle">{t.accountSubtitle}</p>
-            <form className="modal-form" onSubmit={submitAuth}>
-              <label>
-                {t.fullNameOpt}
-                <input
-                  type="text"
-                  placeholder="Alex Rivera"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                />
-              </label>
-              <label>
-                {t.emailAddress}
-                <input
-                  type="email"
-                  required
-                  placeholder="driver@example.com"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                />
-              </label>
-              <button type="submit" className="checkout-button">
-                {t.continueBtn} <ArrowRight size={15} />
-              </button>
-            </form>
+
+            <div className="auth-modal-brand">
+              <div className="auth-brand-top">
+                <span className="brand-mark">
+                  <Cog size={22} />
+                </span>
+                <b>
+                  {siteContent.brandMain || 'JUNQIAO'} {siteContent.brandHighlight || 'TOOLS'}
+                </b>
+              </div>
+              <h2>
+                {authMode === 'signin'
+                  ? 'Welcome back to your trade account'
+                  : 'Create your buyer & wholesale account'}
+              </h2>
+              <p>
+                Fast checkout, saved hardware tool lists, live order tracking, and direct factory quotes.
+              </p>
+              <ul className="auth-perks">
+                <li>
+                  <Check size={14} /> Express 1-click checkout &amp; order tracking
+                </li>
+                <li>
+                  <Check size={14} /> Sync wishlist across sessions &amp; devices
+                </li>
+                <li>
+                  <Check size={14} /> 20ft / 40ft FCL export pricing access
+                </li>
+              </ul>
+            </div>
+
+            <div className="auth-modal-panel">
+              <div className="auth-mode-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'signin'}
+                  className={authMode === 'signin' ? 'is-active' : ''}
+                  onClick={() => setAuthMode('signin')}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'register'}
+                  className={authMode === 'register' ? 'is-active' : ''}
+                  onClick={() => setAuthMode('register')}
+                >
+                  Create Account
+                </button>
+              </div>
+
+              <form className="auth-form" onSubmit={submitAuth}>
+                {authMode === 'register' && (
+                  <>
+                    <label className="auth-field">
+                      <span>Full Name</span>
+                      <div className="auth-input-wrap">
+                        <User size={16} />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Aryan Gupta"
+                          value={authName}
+                          onChange={(e) => setAuthName(e.target.value)}
+                        />
+                      </div>
+                    </label>
+                    <label className="auth-field">
+                      <span>Company / Distributor (Optional)</span>
+                      <div className="auth-input-wrap">
+                        <Building2 size={16} />
+                        <input
+                          type="text"
+                          placeholder="Greenfield Hardware Supply"
+                          value={authCompany}
+                          onChange={(e) => setAuthCompany(e.target.value)}
+                        />
+                      </div>
+                    </label>
+                  </>
+                )}
+
+                <label className="auth-field">
+                  <span>Email Address</span>
+                  <div className="auth-input-wrap">
+                    <Mail size={16} />
+                    <input
+                      type="email"
+                      required
+                      placeholder="buyer@company.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                    />
+                  </div>
+                </label>
+
+                <label className="auth-field">
+                  <span>Password</span>
+                  <div className="auth-input-wrap">
+                    <Lock size={16} />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={4}
+                      placeholder="Enter your password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((s) => !s)}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </label>
+
+                <button type="submit" className="pdp-btn-primary full">
+                  {authMode === 'signin' ? 'Sign In' : 'Create Account'} <ArrowRight size={16} />
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}

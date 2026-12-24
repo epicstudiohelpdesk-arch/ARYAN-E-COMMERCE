@@ -710,83 +710,83 @@
   ],
   "siteContent": {
     "themeAccent": "blue",
-    "brandMain": "AryanGupta",
-    "brandHighlight": "TOOLS",
-    "toplineAnnouncement": "Factory-direct forged agricultural & garden tools · 20ft & 40ft FCL export ready",
-    "searchPlaceholder": "Search tools, JQ SKUs, dimensions (⌘K)...",
-    "marqueeText": "EXPORT CATALOG 4-28 · SHOVEL HEADS, HANDLE SHOVELS, FORKS, MACHETES, PICKAXES, HOES, HANDLES & SICKLES",
+    "brandMain": "AUTOZ",
+    "brandHighlight": "PRO",
+    "toplineAnnouncement": "",
+    "searchPlaceholder": "",
+    "marqueeText": "",
     "hero": {
-      "eyebrow": "TANGSHAN JUNQIAO HARDWARE TOOLS",
-      "title": "FORGED STEEL TOOLS",
-      "subtitle": "Built for Agriculture, Garden & Construction Export",
-      "description": "Direct factory supply across 9 full product lines (KING TOMBOW, Rhyme Elephant & KING RABBIT) with 20ft / 40ft FCL container packing.",
-      "ctaLabel": "Shop Shovel Heads",
-      "badgeTop": "EXPORT",
-      "badgeMain": "9 LINES",
-      "badgeBottom": "FCL READY",
+      "eyebrow": "",
+      "title": "",
+      "subtitle": "",
+      "description": "",
+      "ctaLabel": "",
+      "badgeTop": "",
+      "badgeMain": "",
+      "badgeBottom": "",
       "image": "/__uploads/real-hero-shovel-cutout.png"
     },
     "promoCards": {
       "yellow": {
-        "kicker": "EXPORT BESTSELLER · 20FT FCL READY",
-        "title": "SHOVEL HEADS",
-        "description": "Stamped carbon steel & aluminum grain scoop heads (600–2,160 doz/FCL)",
-        "ctaLabel": "Shop Shovel Heads",
-        "image": "/__uploads/real-JQ-S501-1.png"
+        "kicker": "",
+        "title": "",
+        "description": "",
+        "ctaLabel": "",
+        "image": ""
       },
       "blue": {
-        "kicker": "CONTRACTOR GRADE",
-        "title": "HANDLE SHOVELS",
-        "description": "Ergonomic D-grip hardwood, insulated fiberglass & folding trench shovels",
-        "ctaLabel": "Shop Handle Shovels",
-        "image": "/__uploads/real-JQ-S501SD.png"
+        "kicker": "",
+        "title": "",
+        "description": "",
+        "ctaLabel": "",
+        "image": ""
       },
       "blackTop": {
-        "kicker": "COMPACT GARDEN SERIES",
-        "title": "SMALL PICKAXE & HOE",
-        "description": "Dual-head mattocks & mini cultivators",
-        "ctaLabel": "Shop Small Tools",
-        "image": "/__uploads/real-SP-01.png"
+        "kicker": "",
+        "title": "",
+        "description": "",
+        "ctaLabel": "",
+        "image": ""
       },
       "blackBottom": {
-        "kicker": "TEMPERED 65MN STEEL",
-        "title": "MACHETES & SICKLES",
-        "description": "Cane machetes & serrated harvest sickles",
-        "ctaLabel": "Shop Machetes",
-        "image": "/__uploads/real-JQ-M204.png"
+        "kicker": "",
+        "title": "",
+        "description": "",
+        "ctaLabel": "",
+        "image": ""
       }
     },
-    "dealsTitle": "Featured Export Tool SKUs",
-    "newsletterTitle": "Request FCL Export Price List",
-    "catalogTitle": "Complete Hardware & Garden Catalog",
+    "dealsTitle": "",
+    "newsletterTitle": "",
+    "catalogTitle": "",
     "workshop": {
-      "eyebrow": "MANUFACTURING EXCELLENCE · TANGSHAN, CHINA",
-      "title": "DROP-FORGED & HEAT-TREATED PRODUCTION",
-      "description": "Automated stamping, tempering, electrostatic powder coating, and export carton packing engineered for high-volume agricultural distributors.",
-      "ctaLabel": "Browse Full Catalog",
-      "image": "/__uploads/real-JQ-P401.png"
+      "eyebrow": "",
+      "title": "",
+      "description": "",
+      "ctaLabel": "",
+      "image": ""
     },
     "bottomBanners": [
       {
-        "kicker": "AGRICULTURAL RANGE",
-        "headline": "FORGED FORKS & BOW RAKES",
-        "subline": "4-tine manure, spading forks & 14-tine rakes",
-        "ctaLabel": "Shop Forks",
-        "image": "/__uploads/real-JQ-F102MY.png"
+        "kicker": "",
+        "headline": "",
+        "subline": "",
+        "ctaLabel": "",
+        "image": ""
       },
       {
-        "kicker": "QUARRY & FARM WORK",
-        "headline": "PICKAXES & EYE HOES",
-        "subline": "5 lb rail-steel mattocks & round-eye field hoes",
-        "ctaLabel": "Shop Pickaxes",
-        "image": "/__uploads/real-JQ-P404.png"
+        "kicker": "",
+        "headline": "",
+        "subline": "",
+        "ctaLabel": "",
+        "image": ""
       },
       {
-        "kicker": "SPARE SHAFTS",
-        "headline": "ASH WOOD & FIBERGLASS HANDLES",
-        "subline": "T-grip, D-grip & 36-inch replacement shafts",
-        "ctaLabel": "Shop Handles",
-        "image": "/__uploads/real-JQ-HDL-03.png"
+        "kicker": "",
+        "headline": "",
+        "subline": "",
+        "ctaLabel": "",
+        "image": ""
       }
     ],
     "serviceStrip": [
@@ -812,12 +812,12 @@
       }
     ],
     "footer": {
-      "tagline": "Tangshan Junqiao Hardware Tools Manufacture Co., Ltd · Direct factory supplier of shovels, forks, machetes, pickaxes, hoes, handles & sickles.",
-      "phone": "+86 315-820-4800",
-      "email": "export@tsjqwj-tools.com",
-      "hours": "Mon–Sat · 08:30–18:00 CST",
-      "copyright": "© 2026 Tangshan Junqiao Hardware Tools. All rights reserved."
+      "tagline": "",
+      "phone": "",
+      "email": "",
+      "hours": "",
+      "copyright": "© 2026 AutozPro. All rights reserved."
     }
   },
-  "updatedAt": 1798055067244
+  "updatedAt": 1798088758836
 }
