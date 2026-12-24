@@ -88,37 +88,31 @@ export function DashboardView({
     y: 122,
   })
 
-  const calcCatValue = (matchFn: (cat: string) => boolean) =>
-    products
-      .filter((p) => matchFn(p.category))
-      .reduce((s, p) => s + (valuationMode === 'retail' ? p.price : p.costPrice) * p.stock, 0)
+  const palette = ['#2b7fff', '#6bc96b', '#f2b94b', '#9ca3af']
+  const categoryTotals = new Map<string, number>()
+  for (const p of products) {
+    const val = (valuationMode === 'retail' ? p.price : p.costPrice) * p.stock
+    categoryTotals.set(p.category, (categoryTotals.get(p.category) || 0) + val)
+  }
+  const sortedCategories = Array.from(categoryTotals.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
 
-  const topCategories = [
-    {
-      label: 'Brakes & rotors',
-      shortLabel: 'Brakes',
-      value: calcCatValue((c) => c.includes('Brake')),
-      color: '#2b7fff',
-    },
-    {
-      label: 'Wheels & tires',
-      shortLabel: 'Wheels',
-      value: calcCatValue((c) => c.includes('Wheel')),
-      color: '#6bc96b',
-    },
-    {
-      label: 'Lighting',
-      shortLabel: 'Lighting',
-      value: calcCatValue((c) => c.includes('Light')),
-      color: '#f2b94b',
-    },
-    {
-      label: 'Oil & fluids',
-      shortLabel: 'Fluids',
-      value: calcCatValue((c) => c.includes('Oil') || c.includes('Air')),
-      color: '#9ca3af',
-    },
-  ]
+  const topCategories = (
+    sortedCategories.length > 0
+      ? sortedCategories
+      : [
+          ['Shovel Heads', 0] as [string, number],
+          ['Handle Shovel', 0] as [string, number],
+          ['Forks', 0] as [string, number],
+          ['Machete', 0] as [string, number],
+        ]
+  ).map(([label, value], idx) => ({
+    label,
+    shortLabel: label.split(/[\s/]+/)[0] || label,
+    value,
+    color: palette[idx % palette.length],
+  }))
 
   const totalCatValue = Math.max(
     1,

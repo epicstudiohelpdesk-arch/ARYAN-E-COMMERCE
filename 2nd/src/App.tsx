@@ -417,8 +417,10 @@ function App() {
   const getCategoryProducts = (categoryName: string) =>
     products.filter((p) => matchesCategoryName(p.category, categoryName)).slice(0, 4)
 
-  const lightingShowcase = getCategoryProducts('Lighting')
-  const brakesShowcase = getCategoryProducts('Brake systems')
+  const primaryShowcaseCat = categories[0]?.name || 'Shovel Heads'
+  const secondaryShowcaseCat = categories[1]?.name || 'Handle Shovel'
+  const primaryShowcase = getCategoryProducts(primaryShowcaseCat)
+  const secondaryShowcase = getCategoryProducts(secondaryShowcaseCat)
 
   const recentlyViewedProducts = useMemo(
     () =>
@@ -845,14 +847,14 @@ function App() {
         </a>
 
         <section className="hero page-width" aria-label={siteContent.dealsTitle || t.dealsTitle}>
-          <div className="hero-stripe stripe-one" />
-          <div className="hero-stripe stripe-two" />
+          <div className="hero-diagonal-canvas" aria-hidden="true" />
           {siteContent.hero.title || siteContent.hero.image ? (
             <>
               <div className="hero-copy">
                 {siteContent.hero.eyebrow && (
                   <span className="hero-eyebrow">
-                    {siteContent.hero.eyebrow} <span />
+                    <span className="hero-eyebrow-bar" />
+                    {siteContent.hero.eyebrow}
                   </span>
                 )}
                 <h1>
@@ -860,20 +862,34 @@ function App() {
                 </h1>
                 {siteContent.hero.subtitle && <h2>{siteContent.hero.subtitle}</h2>}
                 {siteContent.hero.description && <p>{siteContent.hero.description}</p>}
+                <div className="hero-brand-ledger">
+                  <span>KING TOMBOW</span>
+                  <span>Rhyme Elephant</span>
+                  <span>KING RABBIT</span>
+                  <span className="is-fcl">20ft / 40ft FCL Export</span>
+                </div>
                 <div className="hero-actions">
                   <button
                     type="button"
                     className="hero-cta"
-                    onClick={() => selectCategoryAndScroll('All parts')}
+                    onClick={() => {
+                      const cta = (siteContent.hero.ctaLabel || '').toLowerCase()
+                      const matchedCat = categories.find((c) => cta.includes(c.name.toLowerCase()))
+                      selectCategoryAndScroll(matchedCat ? matchedCat.name : 'All parts')
+                    }}
                   >
-                    {siteContent.hero.ctaLabel || t.shopParts} <ArrowRight size={15} />
+                    {siteContent.hero.ctaLabel || t.shopParts} <ArrowRight size={16} strokeWidth={2.5} />
                   </button>
                 </div>
               </div>
 
               {siteContent.hero.image ? (
                 <div className="hero-oils hero-photo-visual">
-                  <img src={photo(siteContent.hero.image, 900)} alt={siteContent.hero.title} />
+                  <img
+                    className="hero-cutout-img"
+                    src={photo(siteContent.hero.image, 900)}
+                    alt={siteContent.hero.title}
+                  />
                 </div>
               ) : (
                 <div className="hero-oils hero-wf-media" style={{ right: 40, width: '42%', top: 44 }}>
@@ -882,7 +898,7 @@ function App() {
               )}
 
               {siteContent.hero.badgeMain && (
-                <div className="hero-badge">
+                <div className="hero-spec-stamp">
                   <span>{siteContent.hero.badgeTop}</span>
                   <b>{siteContent.hero.badgeMain}</b>
                   <small>{siteContent.hero.badgeBottom}</small>
@@ -895,7 +911,8 @@ function App() {
               <>
                 <div className="hero-copy">
                   <span className="hero-eyebrow">
-                    {loc.localizedCategory} <span />
+                    <span className="hero-eyebrow-bar" />
+                    {loc.localizedCategory}
                   </span>
                   <h1>
                     <strong>{loc.localizedName}</strong>
@@ -908,7 +925,7 @@ function App() {
                       className="hero-cta"
                       onClick={() => openQuickView(currentHeroProduct)}
                     >
-                      {formatMoney(currentHeroProduct.price)} · {t.shopParts} <ArrowRight size={15} />
+                      {formatMoney(currentHeroProduct.price)} · {t.shopParts} <ArrowRight size={15} strokeWidth={2.5} />
                     </button>
                     <button
                       type="button"
@@ -921,10 +938,14 @@ function App() {
                 </div>
 
                 <div className="hero-oils hero-photo-visual">
-                  <img src={photo(currentHeroProduct.image, 900)} alt={loc.localizedName} />
+                  <img
+                    className="hero-cutout-img"
+                    src={photo(currentHeroProduct.image, 900)}
+                    alt={loc.localizedName}
+                  />
                 </div>
 
-                <div className="hero-badge">
+                <div className="hero-spec-stamp">
                   <span>{currentHeroProduct.sku}</span>
                   <b>{loc.localizedBadge}</b>
                   <small>{formatMoney(currentHeroProduct.price)}</small>
@@ -1013,7 +1034,7 @@ function App() {
             type="button"
             className="promo-tile promo-yellow"
             onClick={() =>
-              promoSlot1 ? openQuickView(promoSlot1) : selectCategoryAndScroll('Exterior & accessories')
+              promoSlot1 ? openQuickView(promoSlot1) : selectCategoryAndScroll(categories[0]?.name || 'All parts')
             }
           >
             {siteContent.promoCards.yellow.title || siteContent.promoCards.yellow.image ? (
@@ -1073,7 +1094,7 @@ function App() {
             type="button"
             className="promo-tile promo-blue"
             onClick={() =>
-              promoSlot2 ? openQuickView(promoSlot2) : selectCategoryAndScroll('Suspension')
+              promoSlot2 ? openQuickView(promoSlot2) : selectCategoryAndScroll(categories[1]?.name || 'All parts')
             }
           >
             {siteContent.promoCards.blue.title || siteContent.promoCards.blue.image ? (
@@ -1184,7 +1205,7 @@ function App() {
               type="button"
               className="promo-tile promo-battery"
               onClick={() =>
-                promoSlot4 ? openQuickView(promoSlot4) : selectCategoryAndScroll('Electrical')
+                promoSlot4 ? openQuickView(promoSlot4) : selectCategoryAndScroll(categories[4]?.name || 'All parts')
               }
             >
               {siteContent.promoCards.blackBottom.title || siteContent.promoCards.blackBottom.image ? (
@@ -1417,13 +1438,13 @@ function App() {
                 </div>
               </div>
 
-              {lightingShowcase.length > 0 && (
+              {primaryShowcase.length > 0 && (
                 <CategoryProductSection
-                  title={t.lightingTitle}
-                  subtitle={t.lightingSubtitle}
-                  category="Lighting"
-                  image={photo(lightingShowcase[0].image, 700)}
-                  products={lightingShowcase}
+                  title={localizeCat(primaryShowcaseCat)}
+                  subtitle={`${primaryShowcase.length} featured export SKUs`}
+                  category={primaryShowcaseCat}
+                  image={photo(primaryShowcase[0].image, 700)}
+                  products={primaryShowcase}
                   localizeProduct={localizeProduct}
                   t={t}
                   favorites={favorites}
@@ -1434,13 +1455,13 @@ function App() {
                   formatMoney={formatMoney}
                 />
               )}
-              {brakesShowcase.length > 0 && (
+              {secondaryShowcase.length > 0 && (
                 <CategoryProductSection
-                  title={t.brakesTitle}
-                  subtitle={t.brakesSubtitle}
-                  category="Brake systems"
-                  image={photo(brakesShowcase[0].image, 700)}
-                  products={brakesShowcase}
+                  title={localizeCat(secondaryShowcaseCat)}
+                  subtitle={`${secondaryShowcase.length} featured export SKUs`}
+                  category={secondaryShowcaseCat}
+                  image={photo(secondaryShowcase[0].image, 700)}
+                  products={secondaryShowcase}
                   localizeProduct={localizeProduct}
                   t={t}
                   favorites={favorites}
@@ -1723,8 +1744,8 @@ function App() {
                 label: siteContent.dealsTitle || t.dealsTitle,
                 onClick: () => document.getElementById('deals')?.scrollIntoView({ behavior: 'smooth' }),
               },
-              { label: localizeCat('Brake systems'), onClick: () => selectCategoryAndScroll('Brake systems') },
-              { label: localizeCat('Lighting'), onClick: () => selectCategoryAndScroll('Lighting') },
+              { label: localizeCat(primaryShowcaseCat), onClick: () => selectCategoryAndScroll(primaryShowcaseCat) },
+              { label: localizeCat(secondaryShowcaseCat), onClick: () => selectCategoryAndScroll(secondaryShowcaseCat) },
             ]}
           />
           <FooterColumn
