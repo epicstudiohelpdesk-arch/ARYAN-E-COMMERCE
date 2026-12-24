@@ -1650,3 +1650,356 @@ img { display: block; max-width: 100%; }
   object-position: bottom center;
   filter: brightness(0.7) contrast(1.08);
 }
+
+/* ================= Mobile-Native Platform & Compact Mobile UX ================= */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+button, a, [role="button"], .category-shortcut, .header-cat-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button:active, [role="button"]:active, .header-cat-btn:active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+.cart-drawer, .mobile-drawer, .modal-card, .auth-modal-shell {
+  overscroll-behavior: contain;
+}
+
+@media (pointer: coarse) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .site-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .header-category-inner {
+    scroll-snap-type: x mandatory;
+    touch-action: pan-x;
+  }
+  .header-cat-btn {
+    scroll-snap-align: start;
+  }
+  .footer {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
+  }
+  .mbn-item {
+    border: 0;
+    background: transparent;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mbn-item.is-active {
+    color: var(--accent);
+  }
+  .mbn-ico-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .mbn-ico-wrap i {
+    position: absolute;
+    top: -5px;
+    right: -8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #fff;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+}
+
+/* ================= Mobile-First Compact App Layout (<= 760px) ================= */
+@media (max-width: 760px) {
+  .topline {
+    min-height: 34px;
+    padding: 4px 0;
+  }
+  .topline-inner > p > span:last-child {
+    display: none;
+  }
+  .header-main {
+    min-height: 54px;
+    padding: 6px 0;
+    gap: 8px;
+  }
+  .search-field {
+    height: 40px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+  }
+  .search-field input {
+    font-size: 16px;
+  }
+  .search-submit {
+    width: 40px;
+    border-radius: 0 999px 999px 0;
+  }
+
+  /* Circular Horizontal Category Scroller (Wireframe Style) */
+  .header-category-strip {
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .header-category-inner {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .header-category-inner::-webkit-scrollbar { display: none; }
+  .header-cat-btn {
+    flex: 0 0 68px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent !important;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    scroll-snap-align: start;
+  }
+  .header-cat-ico {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .header-cat-btn.is-active .header-cat-ico {
+    border-color: var(--accent);
+    background: #eff6ff;
+  }
+  .header-cat-btn span:last-child {
+    white-space: nowrap;
+    max-width: 68px;
+  }
+
+  /* Compact Hero Card (Side-by-side compact on mobile) */
+  .promo-marquee {
+    display: none;
+  }
+  .hero {
+    min-height: 210px !important;
+    margin-top: 10px;
+    flex-direction: row !important;
+    align-items: center !important;
+    border-radius: 12px;
+  }
+  .hero-diagonal-canvas {
+    top: 0 !important;
+    bottom: 0 !important;
+    left: auto !important;
+    right: 0 !important;
+    width: 42% !important;
+    height: 100% !important;
+    clip-path: polygon(24% 0, 100% 0, 100% 100%, 0% 100%) !important;
+  }
+  .hero-copy {
+    width: 62% !important;
+    padding: 18px 8px 18px 16px !important;
+  }
+  .hero-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    gap: 6px;
+  }
+  .hero-eyebrow-bar { width: 14px; height: 2px; }
+  .hero-copy h1 {
+    font-size: 22px !important;
+    margin: 6px 0 4px !important;
+  }
+  .hero-copy h2 {
+    font-size: 12.5px !important;
+    margin: 2px 0 6px !important;
+  }
+  .hero-copy p,
+  .hero-brand-ledger,
+  .hero-spec-stamp {
+    display: none !important;
+  }
+  .hero-actions {
+    margin-top: 10px !important;
+  }
+  .hero-cta {
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 11px !important;
+  }
+  .hero-oils,
+  .hero-photo-visual {
+    width: 38% !important;
+    height: 170px !important;
+    padding: 6px 8px 6px 0 !important;
+  }
+  .hero-cutout-img {
+    height: 148px !important;
+  }
+
+  /* Horizontal Snap Exclusive Offers (Wireframe Style) */
+  .promo-grid {
+    margin-top: 16px;
+    display: flex !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .promo-grid::-webkit-scrollbar { display: none; }
+  .promo-tile {
+    flex: 0 0 74%;
+    min-height: 146px !important;
+    padding: 16px !important;
+    border-radius: 12px;
+    scroll-snap-align: start;
+  }
+  .promo-stack {
+    display: contents;
+  }
+  .promo-tile h2 {
+    font-size: 20px !important;
+  }
+  .promo-tile p {
+    font-size: 11.5px !important;
+    margin: 6px 0 10px !important;
+    max-width: 170px;
+  }
+  .promo-image {
+    width: 96px !important;
+    height: 96px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+  }
+
+  /* Horizontal Snap Deals / Trending Now */
+  .deals-section {
+    margin-top: 18px;
+    gap: 12px;
+  }
+  .deal-products {
+    display: flex !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    scrollbar-width: none;
+  }
+  .deal-products::-webkit-scrollbar { display: none; }
+  .deal-product {
+    flex: 0 0 47%;
+    grid-template-columns: 1fr !important;
+    border-radius: 12px;
+    scroll-snap-align: start;
+  }
+  .deal-product-image {
+    min-height: 130px !important;
+    height: 130px;
+  }
+  .deal-product-copy {
+    padding: 10px !important;
+  }
+  .deal-product-copy h3 {
+    font-size: 12.5px !important;
+  }
+  .sale-clock {
+    display: none;
+  }
+
+  /* Compact 2-Column Product Grids */
+  .filtered-product-grid,
+  .catpage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .product-card {
+    padding: 10px !important;
+  }
+  .product-image-wrap,
+  .catpage-card-media {
+    height: 140px !important;
+    padding: 8px !important;
+  }
+  .catpage-card-body {
+    padding: 10px !important;
+  }
+  .catpage-title {
+    font-size: 12.5px !important;
+  }
+  .catpage-price strong {
+    font-size: 15px !important;
+  }
+  .catpage-add {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  /* Compact Checkout & Cart Rows */
+  .ecom-cart-row {
+    grid-template-columns: 68px 1fr !important;
+    gap: 10px !important;
+  }
+  .ecom-cart-thumb {
+    width: 68px !important;
+    height: 68px !important;
+  }
+  .ecom-cart-price {
+    grid-column: 2;
+    text-align: left !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .workshop-banner,
+  .bottom-promos,
+  .service-strip {
+    display: none;
+  }
+}

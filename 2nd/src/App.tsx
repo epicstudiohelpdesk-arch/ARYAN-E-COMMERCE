@@ -2710,6 +2710,59 @@ function App() {
           {toast}
         </div>
       )}
+
+      {/* Mobile Native Bottom Tab Navigation */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <button
+          type="button"
+          className={`mbn-item ${routeHash === '#/' || routeHash === '' ? 'is-active' : ''}`}
+          onClick={() => {
+            setActiveCategory('All parts')
+            navigateTo('#/')
+          }}
+        >
+          <PackageOpen size={20} />
+          <span>Home</span>
+        </button>
+        <button
+          type="button"
+          className={`mbn-item ${routeHash.startsWith('#/category/') ? 'is-active' : ''}`}
+          onClick={() => selectCategoryAndScroll(categories[0]?.name || 'Shovel Heads')}
+        >
+          <Menu size={20} />
+          <span>Categories</span>
+        </button>
+        <button
+          type="button"
+          className={`mbn-item ${routeHash === '#/wishlist' ? 'is-active' : ''}`}
+          onClick={() => navigateTo('#/wishlist')}
+        >
+          <span className="mbn-ico-wrap">
+            <Heart size={20} />
+            {favorites.length > 0 && <i>{favorites.length}</i>}
+          </span>
+          <span>Saved</span>
+        </button>
+        <button
+          type="button"
+          className={`mbn-item ${routeHash === '#/cart' || routeHash === '#/checkout' ? 'is-active' : ''}`}
+          onClick={() => navigateTo('#/cart')}
+        >
+          <span className="mbn-ico-wrap">
+            <ShoppingCart size={20} />
+            {cartCount > 0 && <i>{cartCount}</i>}
+          </span>
+          <span>Cart</span>
+        </button>
+        <button
+          type="button"
+          className={`mbn-item ${routeHash === '#/orders' ? 'is-active' : ''}`}
+          onClick={() => (userName ? navigateTo('#/orders') : setAuthModalOpen(true))}
+        >
+          <User size={20} />
+          <span>{userName ? 'Orders' : 'Account'}</span>
+        </button>
+      </nav>
     </div>
   )
 }
