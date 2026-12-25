@@ -812,8 +812,8 @@ function App() {
               <Cog size={30} strokeWidth={2.5} />
             </span>
             <span>
-              {siteContent.brandMain || 'AUTOZ'}
-              <span className="brand-pro">{siteContent.brandHighlight || 'PRO'}</span>
+              {siteContent.brandMain || 'GUPTA'}
+              <span className="brand-pro">{siteContent.brandHighlight || 'FORGE'}</span>
             </span>
           </a>
 
@@ -961,8 +961,8 @@ function App() {
           currency={currency}
           search={search}
           cartCount={cartCount}
-          brandMain={siteContent.brandMain || 'JUNQIAO'}
-          brandHighlight={siteContent.brandHighlight || 'TOOLS'}
+          brandMain={siteContent.brandMain || 'GUPTA'}
+          brandHighlight={siteContent.brandHighlight || 'FORGE'}
           categories={categories}
           barsHidden={mobileBarsHidden}
           miniCatsVisible={miniCatsVisible}
@@ -1093,7 +1093,7 @@ function App() {
           if (routeHash === '#/contact') {
             return (
               <ContactPage
-                brandName={`${siteContent.brandMain || 'JUNQIAO'} ${siteContent.brandHighlight || 'TOOLS'}`}
+                brandName={`${siteContent.brandMain || 'GUPTA'} ${siteContent.brandHighlight || 'FORGE'}`}
                 phone={siteContent.footer.phone}
                 email={siteContent.footer.email}
                 hours={siteContent.footer.hours}
@@ -2229,8 +2229,8 @@ function App() {
                 <Cog size={26} />
               </span>
               <span>
-                {siteContent.brandMain || 'JUNQIAO'}
-                <span className="brand-pro">{siteContent.brandHighlight || 'TOOLS'}</span>
+                {siteContent.brandMain || 'GUPTA'}
+                <span className="brand-pro">{siteContent.brandHighlight || 'FORGE'}</span>
               </span>
             </a>
             <p className="footer-tagline">
@@ -2267,7 +2267,7 @@ function App() {
           />
 
           <FooterColumn
-            title={`About ${siteContent.brandMain || 'JUNQIAO'} ${siteContent.brandHighlight || 'TOOLS'}`}
+            title={`About ${siteContent.brandMain || 'GUPTA'} ${siteContent.brandHighlight || 'FORGE'}`}
             links={[
               { label: 'Shop All Tools', onClick: () => selectCategoryAndScroll('All parts') },
               {
@@ -2565,7 +2565,7 @@ function App() {
                       .join(', ')
                     const orderTotal = Number(subtotal.toFixed(2))
                     const orderCustomer = userName || 'Guest Driver'
-                    const orderEmail = authEmail || 'customer@autozpro.com'
+                    const orderEmail = authEmail || 'customer@guptaforge.com'
                     const orderCount = cartCount
                     const cartSnapshot = { ...cart }
                     mutateStore((prev) => ({
@@ -2810,7 +2810,7 @@ function App() {
                   <Cog size={22} />
                 </span>
                 <b>
-                  {siteContent.brandMain || 'JUNQIAO'} {siteContent.brandHighlight || 'TOOLS'}
+                  {siteContent.brandMain || 'GUPTA'} {siteContent.brandHighlight || 'FORGE'}
                 </b>
               </div>
               <h2>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronDown,
   ChevronRight,
@@ -397,7 +398,7 @@ export function MobileAppHeader({
                     <span className="mwire-strip-pill">YEAR END SALE</span>
                     <strong>UP TO 40% OFF EXPORT ORDERS</strong>
                     <span className="mwire-strip-sep">•</span>
-                    <span>{region.flag} {brandMain || 'JUNQIAO'} {brandHighlight || 'TOOLS'}</span>
+                    <span>{region.flag} {brandMain || 'GUPTA'} {brandHighlight || 'FORGE'}</span>
                     <span className="mwire-strip-sep">•</span>
                     <strong>WINTER HARDWARE CLEARANCE · 20FT / 40FT FCL</strong>
                     <span className="mwire-strip-sep">•</span>
@@ -420,7 +421,8 @@ export function MobileAppHeader({
                   <Cog size={20} strokeWidth={2.5} />
                 </span>
                 <span className="mwire-top-brand-txt">
-                  AUTOZ<em>PRO</em>
+                  {(brandMain || 'GUPTA').toUpperCase()}
+                  <em>{(brandHighlight || 'FORGE').toUpperCase()}</em>
                 </span>
               </a>
 
@@ -1014,56 +1016,77 @@ export function MobileHomeFeed({
   const [activeAdIdx, setActiveAdIdx] = useState(0)
   const adTrackRef = useRef<HTMLDivElement>(null)
   const adPausedRef = useRef(false)
+  const [activeOfferIdx, setActiveOfferIdx] = useState(0)
+  const offerTrackRef = useRef<HTMLDivElement>(null)
+  const offerPausedRef = useRef(false)
 
   const promoAdCards = useMemo(
     () => [
       {
+        id: 'hoe-bundle',
+        tone: 'ad-gold',
+        tag: 'DIRECT OEM',
+        metric: 'EXPORT SPEC',
+        title: 'Forged Eye Hoes',
+        sub: 'Seamless Pressed Steel Blade',
+        cta: 'Order OEM',
+        image: '/__uploads/promo-cutout-hoe.png',
+        onClick: () => onSelectCategory('Hoe'),
+      },
+      {
         id: 'winter-shovel',
         tone: 'ad-winter',
         tag: 'WINTER SALE',
-        title: 'Forged Shovel Heads · Up to 35% Off',
+        metric: 'UP TO 35% OFF',
+        title: 'Forged Shovel Heads',
+        sub: 'Heat-Treated · King Tombow',
+        cta: 'Shop Line',
         image: '/__uploads/real-hero-shovel-cutout.png',
         onClick: () => onSelectCategory('Shovel Heads'),
       },
       {
         id: 'yearend-fcl',
         tone: 'ad-cobalt',
-        tag: 'YEAR END',
-        title: '20ft / 40ft Container Bulk Pricing',
-        image: '/__uploads/real-JQ-S501SD.png',
+        tag: 'FCL EXPORT',
+        metric: '20FT · 40FT',
+        title: 'Container Bulk Tiers',
+        sub: 'Consolidated Mill-Direct Cartons',
+        cta: 'View Tiers',
+        image: '/__uploads/promo-cutout-shovel-handle.png',
         onClick: () => onSeeAllCategories(),
       },
       {
         id: 'machete-flash',
         tone: 'ad-ember',
         tag: 'HOT DEAL',
-        title: '65Mn Tempered Machetes · Export Pack',
-        image: '/__uploads/real-JQ-M204.png',
+        metric: '65MN STEEL',
+        title: 'Tempered Machetes',
+        sub: 'Full-Tang Export Pack Rates',
+        cta: 'Grab Deal',
+        image: '/__uploads/promo-cutout-machete.png',
         onClick: () => onSelectCategory('Machete'),
       },
       {
         id: 'pickaxe-pro',
         tone: 'ad-emerald',
-        tag: 'NEW STOCK',
-        title: 'Heavy Rail-Steel Pickaxes & Mattocks',
-        image: '/__uploads/real-JQ-P401.png',
+        tag: 'NEW FORGING',
+        metric: '55 HRC PRO',
+        title: 'Rail-Steel Pickaxes',
+        sub: 'Heavy Civil & Mining Spec',
+        cta: 'Explore',
+        image: '/__uploads/promo-cutout-pickaxe.png',
         onClick: () => onSelectCategory('Pickaxe'),
       },
       {
         id: 'garden-forks',
         tone: 'ad-violet',
         tag: 'SEASONAL',
-        title: '4-Tine Spading Forks · Ash Handle',
-        image: '/__uploads/real-JQ-F102MY.png',
+        metric: 'ASH HANDLE',
+        title: '4-Tine Spading Forks',
+        sub: 'Precision-Balanced Forging',
+        cta: 'See Line',
+        image: '/__uploads/promo-cutout-fork.png',
         onClick: () => onSelectCategory('Forks'),
-      },
-      {
-        id: 'hoe-bundle',
-        tone: 'ad-gold',
-        tag: 'FACTORY',
-        title: 'Forged Eye Hoes · Direct OEM Dispatch',
-        image: '/__uploads/real-JQ-H301.png',
-        onClick: () => onSelectCategory('Hoe'),
       },
     ],
     [onSeeAllCategories, onSelectCategory],
@@ -1099,34 +1122,66 @@ export function MobileHomeFeed({
     const heroImg = siteContent.hero?.image || '/__uploads/real-hero-shovel-cutout.png'
     return [
       {
+        id: 'offer-forged',
         tone: 'is-hero-blue',
-        kicker: siteContent.hero?.eyebrow || 'TANGSHAN JUNQIAO EXPORT',
+        kicker: siteContent.hero?.eyebrow || 'TANGSHAN EXPORT',
+        stamp: 'FCL READY',
         title: siteContent.hero?.title ? 'FORGED STEEL TOOLS' : 'UP TO 20% OFF',
-        subtitle: 'KING TOMBOW · Rhyme Elephant · Direct FCL',
+        subtitle: 'KING TOMBOW · Rhyme Elephant · Direct Port',
         cta: siteContent.hero?.ctaLabel || 'Shop Now',
         image: heroImg,
         onAction: () => onSelectCategory(categories[0]?.name || 'Shovel Heads'),
       },
       {
+        id: 'offer-fcl',
         tone: 'is-promo-yellow',
-        kicker: 'ORDER OVER $500 · WHOLESALE',
+        kicker: 'WHOLESALE TIER',
+        stamp: 'MIN $500',
         title: '20FT / 40FT FCL',
         subtitle: 'Consolidated factory carton rates worldwide',
         cta: 'Explore Lineup',
-        image: '/__uploads/real-JQ-S501SD.png',
+        image: '/__uploads/promo-cutout-shovel-handle.png',
         onAction: () => onSeeAllCategories(),
       },
       {
+        id: 'offer-seasonal',
         tone: 'is-promo-cobalt',
-        kicker: '65MN TEMPERED BLADES',
+        kicker: '65MN TEMPERED',
+        stamp: 'EXPORT PACK',
         title: 'SEASONAL DEALS',
         subtitle: 'Machetes, Pickaxes & Forged Eye Hoes',
         cta: 'View Machetes',
-        image: '/__uploads/real-JQ-M204.png',
+        image: '/__uploads/promo-cutout-machete.png',
         onAction: () => onSelectCategory('Machete'),
       },
     ]
   }, [categories, onSeeAllCategories, onSelectCategory, siteContent.hero])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (offerPausedRef.current) return
+      const track = offerTrackRef.current
+      if (!track) return
+      setActiveOfferIdx((prev) => {
+        const next = (prev + 1) % exclusiveOffers.length
+        const target = track.children[next] as HTMLElement | undefined
+        const left = target ? Math.max(0, target.offsetLeft - 16) : next * track.clientWidth
+        track.scrollTo({ left, behavior: 'smooth' })
+        return next
+      })
+    }, 2800)
+    return () => window.clearInterval(timer)
+  }, [exclusiveOffers.length])
+
+  const jumpToOffer = (idx: number) => {
+    setActiveOfferIdx(idx)
+    const track = offerTrackRef.current
+    if (track) {
+      const target = track.children[idx] as HTMLElement | undefined
+      const left = target ? Math.max(0, target.offsetLeft - 16) : idx * track.clientWidth
+      track.scrollTo({ left, behavior: 'smooth' })
+    }
+  }
 
   const trendingItems = useMemo(() => {
     const pool = dealProducts.length >= 3 ? dealProducts : products
@@ -1175,6 +1230,9 @@ export function MobileHomeFeed({
             <circle cx="96" cy="22" r="2" fill="#ffffff" />
             <circle cx="296" cy="15" r="2" fill="#ffffff" />
           </svg>
+
+          {/* Animated Falling Snowflakes Moving Through & Fading Smoothly at Bottom */}
+          <div className="mwire-winter-snow" />
 
           {/* Footer Basalt Stones Layer */}
           <img src="/__uploads/monolith-rock-corner.png" alt="" className="mwire-winter-stone mwire-ws-left-corner" />
@@ -1241,14 +1299,59 @@ export function MobileHomeFeed({
               className={`mwire-ad-card ${ad.tone}`}
               onClick={ad.onClick}
             >
+              <svg
+                className="mwire-ad-decor"
+                viewBox="0 0 360 124"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <pattern
+                    id={`grid-${ad.id}`}
+                    width="18"
+                    height="18"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M 18 0 L 0 0 0 18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="0.6"
+                      opacity="0.14"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="360" height="124" fill={`url(#grid-${ad.id})`} />
+                <circle cx="28" cy="18" r="56" fill="currentColor" opacity="0.06" />
+                <path
+                  d="M178 -6 L216 -6 L190 130 L152 130 Z"
+                  fill="currentColor"
+                  opacity="0.08"
+                />
+              </svg>
+
               <div className="mwire-ad-copy">
-                <span className="mwire-ad-tag">{ad.tag}</span>
+                <div className="mwire-ad-badges">
+                  <span className="mwire-ad-tag">{ad.tag}</span>
+                  <span className="mwire-ad-metric">{ad.metric}</span>
+                </div>
                 <strong className="mwire-ad-title">{ad.title}</strong>
-                <span className="mwire-ad-sub">Direct Factory Dispatch</span>
+                <span className="mwire-ad-sub">{ad.sub}</span>
+                <span className="mwire-ad-cta">
+                  {ad.cta}
+                  <ArrowRight size={11} strokeWidth={2.7} aria-hidden="true" />
+                </span>
               </div>
+
               <div className="mwire-ad-visual">
-                <img src={photo(ad.image, 260)} alt="" loading="lazy" draggable={false} />
-                <span className="mwire-ad-badge">AD</span>
+                <span className="mwire-ad-spotlight" aria-hidden="true" />
+                <img
+                  src={photo(ad.image, 260)}
+                  alt={ad.title}
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                />
               </div>
             </button>
           ))}
@@ -1273,8 +1376,29 @@ export function MobileHomeFeed({
       <section className="mwire-section mwire-trending-section">
         <div className="mwire-sec-head">
           <h2>Trending Now</h2>
-          <button type="button" className="mwire-see-all" onClick={onSeeAllCategories}>
-            See All
+          <button
+            type="button"
+            className="mwire-tabular-arrow-btn"
+            onClick={onSeeAllCategories}
+            aria-label="View all trending tools"
+          >
+            <svg
+              className="mwire-tabular-arrow-svg"
+              viewBox="0 0 28 12"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M1.5 6H23.2"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+              />
+              <path
+                d="M19 1.6L25.4 6L19 10.4L20.8 6L19 1.6Z"
+                fill="currentColor"
+              />
+            </svg>
           </button>
         </div>
 
@@ -1325,24 +1449,108 @@ export function MobileHomeFeed({
           <h2>Exclusive Offers</h2>
         </div>
 
-        <div className="mwire-offers-strip">
+        <div
+          ref={offerTrackRef}
+          className="mwire-offers-strip"
+          onTouchStart={() => {
+            offerPausedRef.current = true
+          }}
+          onTouchEnd={() => {
+            window.setTimeout(() => {
+              offerPausedRef.current = false
+            }, 2500)
+          }}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            const step = Math.max(1, el.scrollWidth / exclusiveOffers.length)
+            const idx = Math.round(el.scrollLeft / step)
+            if (idx >= 0 && idx < exclusiveOffers.length) {
+              setActiveOfferIdx(idx)
+            }
+          }}
+        >
           {exclusiveOffers.map((offer) => (
             <button
-              key={offer.title}
+              key={offer.id}
               type="button"
               className={`mwire-offer-card ${offer.tone}`}
               onClick={offer.onAction}
             >
+              <svg
+                className="mwire-offer-decor"
+                viewBox="0 0 360 136"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <pattern
+                    id={`offer-grid-${offer.id}`}
+                    width="20"
+                    height="20"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M 20 0 L 0 0 0 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="0.6"
+                      opacity="0.11"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="360" height="136" fill={`url(#offer-grid-${offer.id})`} />
+                <circle
+                  cx="286"
+                  cy="68"
+                  r="58"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  opacity="0.16"
+                  strokeDasharray="4 4"
+                />
+                <circle cx="286" cy="68" r="40" fill="currentColor" opacity="0.06" />
+                <path d="M214 -10 L248 -10 L204 146 L170 146 Z" fill="currentColor" opacity="0.06" />
+              </svg>
+
               <div className="mwire-offer-copy">
-                <span className="mwire-offer-kicker">{offer.kicker}</span>
+                <div className="mwire-offer-top-row">
+                  <span className="mwire-offer-kicker">{offer.kicker}</span>
+                  <span className="mwire-offer-stamp">{offer.stamp}</span>
+                </div>
                 <strong>{offer.title}</strong>
                 <p>{offer.subtitle}</p>
-                <span className="mwire-offer-btn">{offer.cta}</span>
+                <span className="mwire-offer-btn">
+                  {offer.cta}
+                  <ArrowRight size={11} strokeWidth={2.7} aria-hidden="true" />
+                </span>
               </div>
+
               <div className="mwire-offer-media">
-                <img src={photo(offer.image, 420)} alt={offer.title} loading="lazy" draggable={false} />
+                <span className="mwire-offer-glow" aria-hidden="true" />
+                <img
+                  src={photo(offer.image, 420)}
+                  alt={offer.title}
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                />
               </div>
             </button>
+          ))}
+        </div>
+
+        <div className="mwire-ad-dots" role="tablist" aria-label="Exclusive offer slide indicators">
+          {exclusiveOffers.map((offer, idx) => (
+            <button
+              key={`offer-dot-${offer.id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeOfferIdx === idx}
+              aria-label={`Offer slide ${idx + 1}`}
+              className={`mwire-ad-dot ${activeOfferIdx === idx ? 'is-active' : ''}`}
+              onClick={() => jumpToOffer(idx)}
+            />
           ))}
         </div>
       </section>
@@ -1835,6 +2043,114 @@ type MobileBottomNavProps = {
   onOpenAccount: () => void
 }
 
+type NavTabIconProps = {
+  active: boolean
+  tab: 'home' | 'explore' | 'saved' | 'cart' | 'profile'
+}
+
+function NavTabIcon({ active, tab }: NavTabIconProps) {
+  if (tab === 'home') {
+    return (
+      <svg className="mbn-svg-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {active ? (
+          <path
+            d="M3.5 10.6a2 2 0 0 1 .72-1.54l6.5-5.3a2 2 0 0 1 2.56 0l6.5 5.3a2 2 0 0 1 .72 1.54V19a2 2 0 0 1-2 2h-3.75a.75.75 0 0 1-.75-.75v-4.75a2 2 0 0 0-4 0v4.75a.75.75 0 0 1-.75.75H5.5a2 2 0 0 1-2-2v-8.4Z"
+            fill="#0f172a"
+          />
+        ) : (
+          <path
+            d="M3.75 10.3a1.75 1.75 0 0 1 .64-1.35l6.5-5.25a1.75 1.75 0 0 1 2.22 0l6.5 5.25a1.75 1.75 0 0 1 .64 1.35V19a1.75 1.75 0 0 1-1.75 1.75h-4v-5a2.5 2.5 0 0 0-5 0v5h-4A1.75 1.75 0 0 1 3.75 19v-8.7Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        )}
+      </svg>
+    )
+  }
+
+  if (tab === 'explore') {
+    return (
+      <svg className="mbn-svg-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {active ? (
+          <g fill="#0f172a">
+            <rect x="3.5" y="3.5" width="7.25" height="7.25" rx="2" />
+            <rect x="13.25" y="3.5" width="7.25" height="7.25" rx="2" />
+            <rect x="3.5" y="13.25" width="7.25" height="7.25" rx="2" />
+            <rect x="13.25" y="13.25" width="7.25" height="7.25" rx="2" />
+          </g>
+        ) : (
+          <g stroke="currentColor" strokeWidth="1.8">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+          </g>
+        )}
+      </svg>
+    )
+  }
+
+  if (tab === 'saved') {
+    return (
+      <svg className="mbn-svg-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M12 20.25s-7.75-4.85-7.75-10.35A4.4 4.4 0 0 1 8.65 5.5c1.45 0 2.68.7 3.35 1.8.67-1.1 1.9-1.8 3.35-1.8a4.4 4.4 0 0 1 4.4 4.4c0 5.5-7.75 10.35-7.75 10.35Z"
+          fill={active ? '#0f172a' : 'none'}
+          stroke={active ? '#0f172a' : 'currentColor'}
+          strokeWidth="1.85"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )
+  }
+
+  if (tab === 'cart') {
+    return (
+      <svg className="mbn-svg-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {active ? (
+          <>
+            <path
+              d="M2.5 4.25a.9.9 0 0 1 .9-.9h1.85a1.5 1.5 0 0 1 1.46 1.15L7.1 6h12.6a1.1 1.1 0 0 1 1.07 1.36l-1.58 6.45a2.1 2.1 0 0 1-2.04 1.6H8.35a2.1 2.1 0 0 1-2.05-1.63L4.95 7.4 4.58 5.15H3.4a.9.9 0 0 1-.9-.9Z"
+              fill="#0f172a"
+            />
+            <circle cx="9.25" cy="19.25" r="1.75" fill="#0f172a" />
+            <circle cx="17.25" cy="19.25" r="1.75" fill="#0f172a" />
+          </>
+        ) : (
+          <>
+            <path
+              d="M3 4.25h1.8l2.2 9.4a1.5 1.5 0 0 0 1.46 1.16h8.7a1.5 1.5 0 0 0 1.46-1.15l1.38-5.9H6.1"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="9.25" cy="19.25" r="1.45" stroke="currentColor" strokeWidth="1.8" />
+            <circle cx="17" cy="19.25" r="1.45" stroke="currentColor" strokeWidth="1.8" />
+          </>
+        )}
+      </svg>
+    )
+  }
+
+  return (
+    <svg className="mbn-svg-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {active ? (
+        <>
+          <circle cx="12" cy="8.25" r="4" fill="#0f172a" />
+          <path d="M4.5 19.75c0-3.3 3.36-5.75 7.5-5.75s7.5 2.45 7.5 5.75v.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5v-.5Z" fill="#0f172a" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="8.25" r="3.6" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M5 19.75c0-3 3.13-5.25 7-5.25s7 2.25 7 5.25" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 export function MobileBottomNav({
   routeHash,
   favoritesCount,
@@ -1863,7 +2179,7 @@ export function MobileBottomNav({
         className={`mbn-item ${isHome ? 'is-active' : ''}`}
         onClick={() => onNavigate('#/')}
       >
-        <Home size={20} strokeWidth={isHome ? 2.4 : 1.85} />
+        <NavTabIcon active={isHome} tab="home" />
         <span>Home</span>
       </button>
 
@@ -1872,7 +2188,7 @@ export function MobileBottomNav({
         className={`mbn-item ${isExplore ? 'is-active' : ''}`}
         onClick={() => onNavigate('#/explore')}
       >
-        <LayoutGrid size={20} strokeWidth={isExplore ? 2.4 : 1.85} />
+        <NavTabIcon active={isExplore} tab="explore" />
         <span>Explore</span>
       </button>
 
@@ -1882,7 +2198,7 @@ export function MobileBottomNav({
         onClick={() => onNavigate('#/wishlist')}
       >
         <span className="mbn-ico-wrap">
-          <Heart size={20} strokeWidth={isSaved ? 2.4 : 1.85} />
+          <NavTabIcon active={isSaved} tab="saved" />
           {favoritesCount > 0 && <i>{favoritesCount}</i>}
         </span>
         <span>Saved</span>
@@ -1894,7 +2210,7 @@ export function MobileBottomNav({
         onClick={() => onNavigate('#/cart')}
       >
         <span className="mbn-ico-wrap">
-          <ShoppingCart size={20} strokeWidth={isCart ? 2.4 : 1.85} />
+          <NavTabIcon active={isCart} tab="cart" />
           {cartCount > 0 && <i>{cartCount}</i>}
         </span>
         <span>Cart</span>
@@ -1905,7 +2221,7 @@ export function MobileBottomNav({
         className={`mbn-item ${isProfile ? 'is-active' : ''}`}
         onClick={onOpenAccount}
       >
-        <User size={20} strokeWidth={isProfile ? 2.4 : 1.85} />
+        <NavTabIcon active={isProfile} tab="profile" />
         <span>Profile</span>
       </button>
     </nav>

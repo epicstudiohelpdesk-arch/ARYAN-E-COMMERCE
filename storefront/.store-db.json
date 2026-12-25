@@ -695,7 +695,7 @@
   "siteContent": {
     "themeAccent": "blue",
     "brandMain": "GUPTA",
-    "brandHighlight": "DYNASTY",
+    "brandHighlight": "FORGE",
     "toplineAnnouncement": "",
     "searchPlaceholder": "",
     "marqueeText": "",
@@ -800,8 +800,8 @@
       "phone": "",
       "email": "",
       "hours": "",
-      "copyright": "© 2026 AutozPro. All rights reserved."
+      "copyright": "© 2026 GuptaForge. All rights reserved."
     }
   },
-  "updatedAt": 1798170511319
+  "updatedAt": 1798220000000
 }

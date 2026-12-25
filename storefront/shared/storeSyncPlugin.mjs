@@ -209,8 +209,14 @@ export function storeSyncPlugin(role) {
           next()
           return
         }
-        const filePath = path.join(uploadsDir, rel)
-        if (!fs.existsSync(filePath)) {
+        const primaryPath = path.join(uploadsDir, rel)
+        const publicFallbackPath = path.join(baseDir, 'public', '__uploads', rel)
+        const filePath = fs.existsSync(primaryPath)
+          ? primaryPath
+          : fs.existsSync(publicFallbackPath)
+            ? publicFallbackPath
+            : null
+        if (!filePath) {
           res.statusCode = 404
           res.end('Not found')
           return

@@ -271,8 +271,8 @@ export type SiteContent = {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   themeAccent: 'blue',
-  brandMain: 'AUTOZ',
-  brandHighlight: 'PRO',
+  brandMain: 'GUPTA',
+  brandHighlight: 'FORGE',
   toplineAnnouncement: '',
   searchPlaceholder: '',
   marqueeText: '',
@@ -319,7 +319,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     phone: '',
     email: '',
     hours: '',
-    copyright: '© 2026 AutozPro. All rights reserved.',
+    copyright: '© 2026 GuptaForge. All rights reserved.',
   },
 }
 
