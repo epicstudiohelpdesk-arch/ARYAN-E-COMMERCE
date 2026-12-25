@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
   ChevronRight,
+  Clock,
+  Cog,
   Globe,
   Headphones,
   Heart,
@@ -16,10 +18,11 @@ import {
   Package,
   Plus,
   Search,
-  ShoppingBag,
   ShoppingCart,
   SlidersHorizontal,
+  Sparkles,
   Star,
+  TrendingUp,
   User,
   X,
 } from 'lucide-react'
@@ -41,6 +44,93 @@ type LocalizedProduct = {
   localizedBadge: string
 }
 
+export function useMobileScrollChrome(routeHash: string) {
+  const [barsHidden, setBarsHidden] = useState(false)
+  const [miniCatsVisible, setMiniCatsVisible] = useState(false)
+  const lastYRef = useRef(0)
+  const hiddenRef = useRef(false)
+  const rafRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    setBarsHidden(false)
+    hiddenRef.current = false
+    setMiniCatsVisible(false)
+    lastYRef.current = window.scrollY
+  }, [routeHash])
+
+  useEffect(() => {
+    lastYRef.current = window.scrollY
+    const updateScroll = () => {
+      rafRef.current = null
+      const y = Math.max(0, window.scrollY)
+      const delta = y - lastYRef.current
+
+      if (y <= 44) {
+        if (hiddenRef.current) {
+          hiddenRef.current = false
+          setBarsHidden(false)
+        }
+        lastYRef.current = y
+        return
+      }
+
+      if (delta > 14 && y > 96) {
+        if (!hiddenRef.current) {
+          hiddenRef.current = true
+          setBarsHidden(true)
+        }
+        lastYRef.current = y
+      } else if (delta < -14) {
+        if (hiddenRef.current) {
+          hiddenRef.current = false
+          setBarsHidden(false)
+        }
+        lastYRef.current = y
+      }
+    }
+
+    const onScroll = () => {
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(updateScroll)
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    const isHome = routeHash === '#/' || routeHash === ''
+    if (!isHome) {
+      setMiniCatsVisible(false)
+      return
+    }
+    const target = document.getElementById('mwire-home-categories')
+    if (!target) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        // Show compact sticky category bar once Product Categories scrolls out above fold
+        const scrolledPastTop = !entry.isIntersecting && entry.boundingClientRect.top < 140
+        setMiniCatsVisible(scrolledPastTop)
+      },
+      {
+        threshold: 0,
+        rootMargin: '-76px 0px 0px 0px',
+      },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [routeHash])
+
+  return { barsHidden, miniCatsVisible }
+}
+
 type MobileHeaderProps = {
   region: RegionPreset
   currency: CurrencyCode
@@ -48,110 +138,794 @@ type MobileHeaderProps = {
   cartCount: number
   brandMain: string
   brandHighlight: string
+  categories: CategoryItem[]
+  barsHidden: boolean
+  miniCatsVisible: boolean
+  onSelectCategory: (catName: string) => void
   onSearchChange: (val: string) => void
-  onSearchSubmit: () => void
+  onOpenSearchPage: () => void
   onOpenLocalePicker: () => void
-  onOpenFilter: () => void
   onOpenCart: () => void
+}
+
+const RECENT_SEARCHES_KEY = 'autozpro_recent_searches'
+const DEFAULT_RECENT_SEARCHES = ['Shovel Head', 'Forged Pickaxe', 'Machete', 'Hoe']
+
+function loadRecentSearches(): string[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY)
+    if (!raw) return DEFAULT_RECENT_SEARCHES
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed.slice(0, 8) : DEFAULT_RECENT_SEARCHES
+  } catch {
+    return DEFAULT_RECENT_SEARCHES
+  }
+}
+
+function persistRecentSearch(term: string, prev: string[]): string[] {
+  const clean = term.trim()
+  if (!clean) return prev
+  const next = [clean, ...prev.filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(0, 8)
+  try {
+    window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next))
+  } catch {
+    // ignore storage quota errors
+  }
+  return next
+}
+
+// Module-level speech controller so starting voice on Home and navigating to #/search
+// keeps the active SpeechRecognition session alive without aborting on component unmount.
+type SpeechRecInstance = {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  maxAlternatives: number
+  onstart: () => void
+  onresult: (e: {
+    results: ArrayLike<{ isFinal?: boolean; 0?: { transcript: string } }>
+  }) => void
+  onerror: (e: { error?: string }) => void
+  onend: () => void
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+const voiceHub = {
+  rec: null as SpeechRecInstance | null,
+  listening: false,
+  error: null as string | null,
+  lastTranscript: '',
+  clearTimer: null as number | null,
+  onTranscriptCb: null as ((txt: string) => void) | null,
+  onFinishCb: null as ((finalTxt: string) => void) | null,
+  listeners: new Set<() => void>(),
+}
+
+function emitVoiceState() {
+  voiceHub.listeners.forEach((fn) => fn())
+}
+
+function stopSharedVoiceSearch() {
+  if (voiceHub.rec) {
+    try {
+      voiceHub.rec.stop()
+    } catch {
+      // ignore
+    }
+  }
+  voiceHub.listening = false
+  emitVoiceState()
+}
+
+function startSharedVoiceSearch(
+  langHint: string,
+  onTranscript: (txt: string) => void,
+  onFinish?: (finalTxt: string) => void,
+) {
+  voiceHub.onTranscriptCb = onTranscript
+  voiceHub.onFinishCb = onFinish || null
+  if (voiceHub.clearTimer !== null) {
+    window.clearTimeout(voiceHub.clearTimer)
+    voiceHub.clearTimer = null
+  }
+  voiceHub.error = null
+
+  if (voiceHub.listening && voiceHub.rec) {
+    stopSharedVoiceSearch()
+    return
+  }
+
+  const SpeechRec =
+    (
+      window as unknown as {
+        SpeechRecognition?: new () => unknown
+        webkitSpeechRecognition?: new () => unknown
+      }
+    ).SpeechRecognition ||
+    (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition
+
+  if (!SpeechRec) {
+    voiceHub.error = 'Voice recognition is not supported on this browser. Type to search.'
+    emitVoiceState()
+    voiceHub.clearTimer = window.setTimeout(() => {
+      voiceHub.error = null
+      emitVoiceState()
+    }, 3500)
+    return
+  }
+
+  try {
+    const rec = new SpeechRec() as SpeechRecInstance
+    rec.lang = navigator.language || langHint || 'en-US'
+    rec.continuous = false
+    rec.interimResults = true
+    rec.maxAlternatives = 1
+    voiceHub.lastTranscript = ''
+
+    rec.onstart = () => {
+      voiceHub.listening = true
+      emitVoiceState()
+    }
+    rec.onresult = (event) => {
+      let combined = ''
+      for (let i = 0; i < event.results.length; i += 1) {
+        const piece = event.results[i]?.[0]?.transcript || ''
+        if (piece) combined += (combined ? ' ' : '') + piece.trim()
+      }
+      const cleaned = combined.trim()
+      if (cleaned) {
+        voiceHub.lastTranscript = cleaned
+        voiceHub.onTranscriptCb?.(cleaned)
+      }
+    }
+    rec.onerror = (event) => {
+      voiceHub.listening = false
+      voiceHub.rec = null
+      if (event?.error === 'not-allowed' || event?.error === 'service-not-allowed') {
+        voiceHub.error = 'Microphone access blocked. Allow mic permission in browser settings.'
+      } else if (event?.error === 'no-speech') {
+        voiceHub.error = 'No speech detected. Tap the mic icon and speak clearly.'
+      } else if (event?.error === 'audio-capture') {
+        voiceHub.error = 'No microphone detected on this device.'
+      } else if (event?.error && event.error !== 'aborted') {
+        voiceHub.error = 'Could not capture audio. Please try again.'
+      }
+      emitVoiceState()
+      voiceHub.clearTimer = window.setTimeout(() => {
+        voiceHub.error = null
+        emitVoiceState()
+      }, 3500)
+    }
+    rec.onend = () => {
+      voiceHub.listening = false
+      voiceHub.rec = null
+      const finalTxt = voiceHub.lastTranscript
+      emitVoiceState()
+      if (finalTxt) voiceHub.onFinishCb?.(finalTxt)
+    }
+
+    voiceHub.rec = rec
+    voiceHub.listening = true
+    emitVoiceState()
+    rec.start()
+  } catch {
+    voiceHub.listening = false
+    voiceHub.rec = null
+    voiceHub.error = 'Unable to start microphone. Please type your search.'
+    emitVoiceState()
+    voiceHub.clearTimer = window.setTimeout(() => {
+      voiceHub.error = null
+      emitVoiceState()
+    }, 3500)
+  }
+}
+
+function useSharedVoiceState(
+  onTranscript: (txt: string) => void,
+  onFinish?: (finalTxt: string) => void,
+) {
+  const [snap, setSnap] = useState({
+    isListening: voiceHub.listening,
+    voiceError: voiceHub.error,
+  })
+
+  useEffect(() => {
+    voiceHub.onTranscriptCb = onTranscript
+    voiceHub.onFinishCb = onFinish || null
+  }, [onTranscript, onFinish])
+
+  useEffect(() => {
+    const sync = () => {
+      setSnap({
+        isListening: voiceHub.listening,
+        voiceError: voiceHub.error,
+      })
+    }
+    voiceHub.listeners.add(sync)
+    sync()
+    return () => {
+      voiceHub.listeners.delete(sync)
+    }
+  }, [])
+
+  return snap
 }
 
 export function MobileAppHeader({
   region,
   currency,
   search,
-  cartCount,
   brandMain,
   brandHighlight,
+  categories,
+  barsHidden,
+  miniCatsVisible,
+  cartCount,
+  onSelectCategory,
   onSearchChange,
-  onSearchSubmit,
+  onOpenSearchPage,
   onOpenLocalePicker,
-  onOpenFilter,
   onOpenCart,
 }: MobileHeaderProps) {
+  const langHint =
+    region.language && region.countryCode ? `${region.language}-${region.countryCode}` : 'en-US'
+  const { isListening } = useSharedVoiceState(onSearchChange)
+
+  const handleVoiceTap = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onOpenSearchPage()
+    startSharedVoiceSearch(langHint, onSearchChange)
+  }
+
   return (
-    <header className="mwire-header mobile-only-chrome">
-      <div className="mwire-brand-strip">
-        <span className="mwire-brand-badge">
-          {region.flag} <strong>{brandMain || 'JUNQIAO'}</strong>{' '}
-          <em>{brandHighlight || 'TOOLS'}</em>
-        </span>
-        <span className="mwire-strip-note">20ft / 40ft Factory Direct</span>
-      </div>
+    <>
+      <div className="mwire-header-spacer mobile-only-chrome" aria-hidden="true" />
+      <header className={`mwire-header mobile-only-chrome ${barsHidden ? 'is-collapsed' : ''}`}>
+        <div className="mwire-collapsible-top">
+          <div className="mwire-collapsible-inner">
+            <div className="mwire-brand-strip">
+              <span className="mwire-brand-badge">
+                {region.flag} <strong>{brandMain || 'JUNQIAO'}</strong>{' '}
+                <em>{brandHighlight || 'TOOLS'}</em>
+              </span>
+              <span className="mwire-strip-note">20ft / 40ft Factory Direct</span>
+            </div>
 
-      <div className="mwire-top-row">
-        <button
-          type="button"
-          className="mwire-location-btn"
-          onClick={onOpenLocalePicker}
-          aria-label="Change location, currency, or language"
+            <div className="mwire-top-row">
+              <a
+                href="#/"
+                className="mwire-top-brand"
+                onClick={(e) => {
+                  e.preventDefault()
+                  window.location.hash = '#/'
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+              >
+                <span className="mwire-top-brand-ico">
+                  <Cog size={20} strokeWidth={2.5} />
+                </span>
+                <span className="mwire-top-brand-txt">
+                  AUTOZ<em>PRO</em>
+                </span>
+              </a>
+
+              <button
+                type="button"
+                className="mwire-location-btn is-right"
+                onClick={onOpenLocalePicker}
+                aria-label="Change region, currency, or language"
+              >
+                <span className="mwire-loc-value">
+                  <MapPin size={13} className="mwire-loc-pin" />
+                  <b>{region.countryName}</b>
+                  <small>· {currency}</small>
+                  <ChevronDown size={14} />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form
+          className="mwire-search-row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onOpenSearchPage()
+          }}
         >
-          <span className="mwire-loc-label">Current Location</span>
-          <span className="mwire-loc-value">
-            <MapPin size={13} className="mwire-loc-pin" />
-            <b>{region.countryName}</b>
-            <small>· {currency}</small>
-            <ChevronDown size={14} />
+          <div
+            className="mwire-search-pill mwire-search-launcher"
+            onClick={() => onOpenSearchPage()}
+          >
+            <Search size={17} className="mwire-search-ico" />
+            <input
+              type="search"
+              readOnly
+              aria-label="Search Products"
+              placeholder={
+                isListening ? 'Listening... speak product name' : 'Search tools, SKUs, categories...'
+              }
+              value={search}
+              onClick={() => onOpenSearchPage()}
+              onFocus={() => onOpenSearchPage()}
+            />
+            {search && (
+              <button
+                type="button"
+                className="mwire-search-aux"
+                aria-label="Clear search"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onSearchChange('')
+                }}
+              >
+                <X size={15} />
+              </button>
+            )}
+            <button
+              type="button"
+              className={`mwire-search-aux mwire-mic-btn ${isListening ? 'is-listening' : ''}`}
+              aria-label={isListening ? 'Stop voice search' : 'Start voice search'}
+              onClick={handleVoiceTap}
+            >
+              {isListening ? (
+                <span className="mwire-eq-bars" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              ) : (
+                <Mic size={16} />
+              )}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="mwire-search-cart-btn"
+            onClick={onOpenCart}
+            aria-label={`Shopping cart with ${cartCount} items`}
+          >
+            <ShoppingCart size={18} strokeWidth={2} />
+            {cartCount > 0 && <span className="mwire-bag-badge">{cartCount}</span>}
+          </button>
+        </form>
+
+        {/* Scrollable & Center-Aligned Category Strip below Searchbar when Product Categories scrolls out */}
+        <div
+          className={`mwire-sticky-cats-wrap ${miniCatsVisible ? 'is-visible' : ''}`}
+          aria-hidden={!miniCatsVisible}
+        >
+          <div className="mwire-sticky-cats">
+            <div className="mwire-sticky-cats-inner">
+              {categories.map((cat) => {
+                const IconComp = CATEGORY_ICONS[cat.iconKey] || Package
+                return (
+                  <button
+                    key={`sticky-cat-${cat.id || cat.name}`}
+                    type="button"
+                    title={cat.name}
+                    aria-label={cat.name}
+                    tabIndex={miniCatsVisible ? 0 : -1}
+                    className={`mwire-sticky-cat-btn icon-${cat.color || 'blue'}`}
+                    onClick={() => onSelectCategory(cat.name)}
+                  >
+                    {cat.icons8 ? (
+                      <img src={photo(cat.icons8, 80)} alt="" />
+                    ) : (
+                      <IconComp size={18} strokeWidth={2} />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </header>
+    </>
+  )
+}
+
+type MobileSearchPageProps = {
+  region: RegionPreset
+  search: string
+  cartCount: number
+  categories: CategoryItem[]
+  products: Product[]
+  favorites: number[]
+  formatMoney: (usd: number) => string
+  localizeProduct: (p: Product) => LocalizedProduct
+  localizeCat: (name: string) => string
+  onSearchChange: (val: string) => void
+  onBack: () => void
+  onOpenCart: () => void
+  onSelectCategory: (catName: string) => void
+  onOpenProduct: (p: Product) => void
+  onAddToCart: (p: Product) => void
+  onToggleFavorite: (p: Product) => void
+}
+
+export function MobileSearchPage({
+  region,
+  search,
+  cartCount,
+  categories,
+  products,
+  favorites,
+  formatMoney,
+  localizeProduct,
+  localizeCat,
+  onSearchChange,
+  onBack,
+  onOpenCart,
+  onSelectCategory,
+  onOpenProduct,
+  onAddToCart,
+  onToggleFavorite,
+}: MobileSearchPageProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [recentSearches, setRecentSearches] = useState<string[]>(loadRecentSearches)
+  const [resultSort, setResultSort] = useState<'relevance' | 'price-asc' | 'rating'>('relevance')
+  const langHint =
+    region.language && region.countryCode ? `${region.language}-${region.countryCode}` : 'en-US'
+
+  const handleFinishVoice = (finalTxt: string) => {
+    setRecentSearches((prev) => persistRecentSearch(finalTxt, prev))
+  }
+  const { isListening, voiceError } = useSharedVoiceState(onSearchChange, handleFinishVoice)
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    const id = window.requestAnimationFrame(() => {
+      inputRef.current?.focus()
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+
+  const saveTerm = (term: string) => {
+    setRecentSearches((prev) => persistRecentSearch(term, prev))
+  }
+
+  const removeTerm = (term: string) => {
+    setRecentSearches((prev) => {
+      const next = prev.filter((t) => t !== term)
+      try {
+        window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }
+
+  const recommendedProducts = useMemo(() => products.slice(0, 6), [products])
+  const trendingProducts = useMemo(
+    () => [...products].sort((a, b) => b.rating - a.rating).slice(0, 6),
+    [products],
+  )
+
+  const matchingCategories = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return []
+    return categories.filter((c) => {
+      const localized = localizeCat(c.name).toLowerCase()
+      return c.name.toLowerCase().includes(q) || localized.includes(q)
+    })
+  }, [categories, search, localizeCat])
+
+  const matchingProducts = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return []
+    const hits = products.filter((p) => {
+      const loc = localizeProduct(p)
+      return (
+        loc.localizedName.toLowerCase().includes(q) ||
+        loc.localizedCategory.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        loc.localizedDescription.toLowerCase().includes(q)
+      )
+    })
+    if (resultSort === 'price-asc') return [...hits].sort((a, b) => a.price - b.price)
+    if (resultSort === 'rating') return [...hits].sort((a, b) => b.rating - a.rating)
+    return hits
+  }, [products, search, localizeProduct, resultSort])
+
+  const renderSearchProductCard = (prod: Product, keyPrefix: string) => {
+    const loc = localizeProduct(prod)
+    const isFav = favorites.includes(prod.id)
+    return (
+      <article key={`${keyPrefix}-${prod.id}`} className="mwire-grid-card">
+        <div
+          className="mwire-card-media mwire-card-media-lg"
+          onClick={() => {
+            saveTerm(search || loc.localizedName)
+            onOpenProduct(prod)
+          }}
+        >
+          <span className={`mwire-dark-tag ${prod.stock <= 0 ? 'is-oos' : 'is-brand'}`}>
+            {prod.stock <= 0 ? 'Out of Stock' : loc.localizedCategory}
           </span>
-        </button>
-
+          <button
+            type="button"
+            className={`mwire-heart-btn ${isFav ? 'is-active' : ''}`}
+            aria-label={isFav ? 'Remove from saved' : 'Save product'}
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleFavorite(prod)
+            }}
+          >
+            <Heart size={16} strokeWidth={2.1} fill={isFav ? '#e1444b' : 'none'} />
+          </button>
+          <img src={photo(prod.image, 420)} alt={loc.localizedName} loading="lazy" />
+        </div>
+        <div className="mwire-rating-line">
+          <Star size={11} fill="#f0b526" stroke="#f0b526" />
+          <span>
+            {prod.rating.toFixed(1)}({prod.reviews})
+          </span>
+        </div>
         <button
           type="button"
-          className="mwire-bag-btn"
-          onClick={onOpenCart}
-          aria-label={`Shopping bag with ${cartCount} items`}
+          className="mwire-card-title"
+          onClick={() => {
+            saveTerm(search || loc.localizedName)
+            onOpenProduct(prod)
+          }}
         >
-          <ShoppingBag size={20} strokeWidth={2} />
-          {cartCount > 0 && <span className="mwire-bag-badge">{cartCount}</span>}
+          {loc.localizedName}
         </button>
-      </div>
+        <div className="mwire-grid-foot">
+          <div className="mwire-price-row">
+            <strong>{formatMoney(prod.price)}</strong>
+            {prod.oldPrice && <del>{formatMoney(prod.oldPrice)}</del>}
+          </div>
+          <button
+            type="button"
+            className="mwire-quick-add"
+            aria-label={`Add ${loc.localizedName} to cart`}
+            disabled={prod.stock <= 0}
+            onClick={() => onAddToCart(prod)}
+          >
+            <span className="mwire-cart-plus-ico" aria-hidden="true">
+              <ShoppingCart size={15} />
+              <Plus size={9} strokeWidth={3} className="mwire-plus-sup" />
+            </span>
+          </button>
+        </div>
+      </article>
+    )
+  }
 
+  return (
+    <div className="mwire-search-page">
+      {/* Flipkart-style Top Bar: Back Arrow + Active Searchbar + Cart Icon */}
       <form
-        className="mwire-search-row"
+        className="mwire-sp-topbar"
         onSubmit={(e) => {
           e.preventDefault()
-          onSearchSubmit()
+          saveTerm(search)
+          inputRef.current?.blur()
         }}
       >
+        <button
+          type="button"
+          className="mwire-sp-back"
+          aria-label="Go back"
+          onClick={() => {
+            stopSharedVoiceSearch()
+            onBack()
+          }}
+        >
+          <ArrowLeft size={20} />
+        </button>
+
         <div className="mwire-search-pill">
           <Search size={17} className="mwire-search-ico" />
           <input
+            ref={inputRef}
             type="search"
-            aria-label="Search Products"
-            placeholder="Search tools, SKUs, categories..."
+            enterKeyHint="search"
+            aria-label="Search tools, SKUs, categories"
+            placeholder={
+              isListening ? 'Listening... speak product name' : 'Search tools, SKUs, categories...'
+            }
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
           />
-          {search ? (
+          {search && (
             <button
               type="button"
               className="mwire-search-aux"
               aria-label="Clear search"
-              onClick={() => onSearchChange('')}
+              onClick={() => {
+                onSearchChange('')
+                inputRef.current?.focus()
+              }}
             >
               <X size={15} />
             </button>
-          ) : (
-            <button
-              type="button"
-              className="mwire-search-aux"
-              aria-label="Search catalog"
-              onClick={onSearchSubmit}
-            >
-              <Mic size={16} />
-            </button>
           )}
+          <button
+            type="button"
+            className={`mwire-search-aux mwire-mic-btn ${isListening ? 'is-listening' : ''}`}
+            aria-label={isListening ? 'Stop voice search' : 'Start voice search'}
+            onClick={() => startSharedVoiceSearch(langHint, onSearchChange, handleFinishVoice)}
+          >
+            {isListening ? (
+              <span className="mwire-eq-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : (
+              <Mic size={16} />
+            )}
+          </button>
         </div>
 
         <button
           type="button"
-          className="mwire-filter-circle"
-          onClick={onOpenFilter}
-          aria-label="Explore and filter products"
+          className="mwire-search-cart-btn"
+          aria-label={`Shopping cart with ${cartCount} items`}
+          onClick={onOpenCart}
         >
-          <SlidersHorizontal size={17} />
+          <ShoppingCart size={18} strokeWidth={2} />
+          {cartCount > 0 && <span className="mwire-bag-badge">{cartCount}</span>}
         </button>
       </form>
-    </header>
+
+      {(isListening || voiceError) && (
+        <div className={`mwire-voice-banner ${voiceError ? 'is-error' : 'is-live'}`}>
+          {isListening ? (
+            <>
+              <span className="mwire-eq-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>Listening... speak a tool name, category, or SKU</span>
+            </>
+          ) : (
+            <span>{voiceError}</span>
+          )}
+        </div>
+      )}
+
+      {/* Search Results View when text is typed/spoken, OR Discovery View when blank */}
+      {search.trim().length > 0 ? (
+        <div className="mwire-sp-body">
+          {matchingCategories.length > 0 && (
+            <div className="mwire-chip-row mwire-sp-cats">
+              {matchingCategories.map((cat) => (
+                <button
+                  key={`sp-cat-${cat.name}`}
+                  type="button"
+                  className="mwire-chip"
+                  onClick={() => onSelectCategory(cat.name)}
+                >
+                  <span>In {localizeCat(cat.name)}</span>
+                  <ChevronRight size={13} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mwire-sheet-head mwire-sp-results-bar">
+            <h3>
+              Results for &ldquo;{search.trim()}&rdquo; ({matchingProducts.length})
+            </h3>
+            <select
+              className="mwire-sp-sort"
+              aria-label="Sort search results"
+              value={resultSort}
+              onChange={(e) => setResultSort(e.target.value as typeof resultSort)}
+            >
+              <option value="relevance">Relevance</option>
+              <option value="price-asc">Price: Low-High</option>
+              <option value="rating">Top Rated</option>
+            </select>
+          </div>
+
+          {matchingProducts.length === 0 ? (
+            <div className="mwire-empty-explore mwire-sheet-empty">
+              <Package size={36} strokeWidth={1.5} />
+              <h3>No matching tools found</h3>
+              <p>Try another keyword, category, or factory SKU.</p>
+              <button
+                type="button"
+                className="mwire-offer-btn mwire-reset-btn"
+                onClick={() => {
+                  onSearchChange('')
+                  inputRef.current?.focus()
+                }}
+              >
+                Clear Search
+              </button>
+            </div>
+          ) : (
+            <div className="mwire-grid-2col mwire-sheet-grid">
+              {matchingProducts.map((prod) => renderSearchProductCard(prod, 'sp-match'))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="mwire-sp-body">
+          {recentSearches.length > 0 && (
+            <section className="mwire-sheet-sec">
+              <div className="mwire-sheet-head">
+                <h3>
+                  <Clock size={14} /> Recent Searches
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecentSearches([])
+                    try {
+                      window.localStorage.setItem(RECENT_SEARCHES_KEY, '[]')
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                >
+                  Clear All
+                </button>
+              </div>
+              <div className="mwire-sp-recent-list">
+                {recentSearches.map((term) => (
+                  <div key={`sp-recent-${term}`} className="mwire-sp-recent-row">
+                    <button
+                      type="button"
+                      className="mwire-sp-recent-btn"
+                      onClick={() => {
+                        onSearchChange(term)
+                        saveTerm(term)
+                      }}
+                    >
+                      <Clock size={14} className="mwire-sp-recent-ico" />
+                      <span>{term}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="mwire-sp-recent-del"
+                      aria-label={`Remove ${term}`}
+                      onClick={() => removeTerm(term)}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="mwire-sheet-sec">
+            <div className="mwire-sheet-head">
+              <h3>
+                <Sparkles size={14} /> Recommended Products
+              </h3>
+            </div>
+            <div className="mwire-grid-2col mwire-sheet-grid">
+              {recommendedProducts.map((prod) => renderSearchProductCard(prod, 'sp-rec'))}
+            </div>
+          </section>
+
+          <section className="mwire-sheet-sec">
+            <div className="mwire-sheet-head">
+              <h3>
+                <TrendingUp size={14} /> Trending Products
+              </h3>
+            </div>
+            <div className="mwire-grid-2col mwire-sheet-grid">
+              {trendingProducts.map((prod) => renderSearchProductCard(prod, 'sp-trd'))}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -247,13 +1021,10 @@ export function MobileHomeFeed({
 
   return (
     <div className="mwire-home mobile-only-chrome">
-      {/* 1. Product Categories (Desktop tint accents inside circular tiles) */}
-      <section className="mwire-section">
+      {/* 1. Product Categories (Compact, smooth horizontal scroll, no See All) */}
+      <section className="mwire-section" id="mwire-home-categories">
         <div className="mwire-sec-head">
           <h2>Product Categories</h2>
-          <button type="button" className="mwire-see-all" onClick={onSeeAllCategories}>
-            See All
-          </button>
         </div>
 
         <div className="mwire-cat-strip">
@@ -267,7 +1038,11 @@ export function MobileHomeFeed({
                 onClick={() => onSelectCategory(cat.name)}
               >
                 <span className={`mwire-cat-circle icon-${cat.color || 'blue'}`}>
-                  <IconComp size={22} strokeWidth={1.9} />
+                  {cat.icons8 ? (
+                    <img src={photo(cat.icons8, 120)} alt={localizeCat(cat.name)} />
+                  ) : (
+                    <IconComp size={22} strokeWidth={1.9} />
+                  )}
                 </span>
                 <span className="mwire-cat-name">{localizeCat(cat.name)}</span>
               </button>
@@ -276,8 +1051,8 @@ export function MobileHomeFeed({
         </div>
       </section>
 
-      {/* 2. Exclusive Offers (Desktop Cobalt Blue, Yellow & Royal Blue Cards) */}
-      <section className="mwire-section">
+      {/* 2. Exclusive Offers (10px top spacing, side padding & crisp proportions) */}
+      <section className="mwire-section mwire-offers-section">
         <div className="mwire-sec-head">
           <h2>Exclusive Offers</h2>
         </div>
@@ -297,15 +1072,15 @@ export function MobileHomeFeed({
                 <span className="mwire-offer-btn">{offer.cta}</span>
               </div>
               <div className="mwire-offer-media">
-                <img src={photo(offer.image, 420)} alt={offer.title} loading="lazy" />
+                <img src={photo(offer.image, 420)} alt={offer.title} loading="lazy" draggable={false} />
               </div>
             </button>
           ))}
         </div>
       </section>
 
-      {/* 3. Trending Now (3-card snap strip with desktop rating gold & blue price) */}
-      <section className="mwire-section">
+      {/* 3. Trending Now (10px extra top spacing) */}
+      <section className="mwire-section mwire-trending-section">
         <div className="mwire-sec-head">
           <h2>Trending Now</h2>
           <button type="button" className="mwire-see-all" onClick={onSeeAllCategories}>
@@ -333,9 +1108,9 @@ export function MobileHomeFeed({
                       onToggleFavorite(prod)
                     }}
                   >
-                    <Heart size={13} fill={isFav ? '#e1444b' : 'none'} />
+                    <Heart size={16} strokeWidth={2.1} fill={isFav ? '#e1444b' : 'none'} />
                   </button>
-                  <img src={photo(prod.image, 360)} alt={loc.localizedName} loading="lazy" />
+                  <img src={photo(prod.image, 360)} alt={loc.localizedName} loading="lazy" draggable={false} />
                 </div>
                 <button
                   type="button"
@@ -354,8 +1129,8 @@ export function MobileHomeFeed({
         </div>
       </section>
 
-      {/* 4. Just For You (Filter Chips + 2-Column Grid) */}
-      <section className="mwire-section">
+      {/* 4. Just For You (10px extra top spacing + Filter Chips + 2-Column Grid) */}
+      <section className="mwire-section mwire-jfy-section">
         <div className="mwire-sec-head">
           <h2>Just For You</h2>
           <button
@@ -442,7 +1217,7 @@ export function MobileHomeFeed({
                       onToggleFavorite(prod)
                     }}
                   >
-                    <Heart size={14} fill={isFav ? '#e1444b' : 'none'} />
+                    <Heart size={16} strokeWidth={2.1} fill={isFav ? '#e1444b' : 'none'} />
                   </button>
                   <img src={photo(prod.image, 420)} alt={loc.localizedName} loading="lazy" />
                 </div>
@@ -474,7 +1249,10 @@ export function MobileHomeFeed({
                     disabled={prod.stock <= 0}
                     onClick={() => onAddToCart(prod)}
                   >
-                    <Plus size={15} />
+                    <span className="mwire-cart-plus-ico" aria-hidden="true">
+                      <ShoppingCart size={15} />
+                      <Plus size={9} strokeWidth={3} className="mwire-plus-sup" />
+                    </span>
                   </button>
                 </div>
               </article>
@@ -656,7 +1434,7 @@ export function MobileExploreView({
                       onToggleFavorite(prod)
                     }}
                   >
-                    <Heart size={14} fill={isFav ? '#e1444b' : 'none'} />
+                    <Heart size={16} strokeWidth={2.1} fill={isFav ? '#e1444b' : 'none'} />
                   </button>
                   <img src={photo(prod.image, 420)} alt={loc.localizedName} loading="lazy" />
                 </div>
@@ -688,7 +1466,10 @@ export function MobileExploreView({
                     disabled={prod.stock <= 0}
                     onClick={() => onAddToCart(prod)}
                   >
-                    <Plus size={15} />
+                    <span className="mwire-cart-plus-ico" aria-hidden="true">
+                      <ShoppingCart size={15} />
+                      <Plus size={9} strokeWidth={3} className="mwire-plus-sup" />
+                    </span>
                   </button>
                 </div>
               </article>
@@ -831,6 +1612,7 @@ type MobileBottomNavProps = {
   routeHash: string
   favoritesCount: number
   cartCount: number
+  hidden?: boolean
   onNavigate: (hash: string) => void
   onOpenAccount: () => void
 }
@@ -839,6 +1621,7 @@ export function MobileBottomNav({
   routeHash,
   favoritesCount,
   cartCount,
+  hidden = false,
   onNavigate,
   onOpenAccount,
 }: MobileBottomNavProps) {
@@ -853,7 +1636,10 @@ export function MobileBottomNav({
     routeHash === '#/help'
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+    <nav
+      className={`mobile-bottom-nav ${hidden ? 'is-hidden' : ''}`}
+      aria-label="Mobile navigation"
+    >
       <button
         type="button"
         className={`mbn-item ${isHome ? 'is-active' : ''}`}

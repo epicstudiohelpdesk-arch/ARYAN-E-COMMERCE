@@ -6,7 +6,9 @@ import {
   MobileExploreView,
   MobileHomeFeed,
   MobileLocaleModal,
+  MobileSearchPage,
   ProfileHubPage,
+  useMobileScrollChrome,
 } from './components/MobileWireframeShell'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -511,6 +513,7 @@ function App() {
 
   const [routeHash, setRouteHash] = useState<string>(() => window.location.hash || '#/')
   const [lastPlacedOrderId, setLastPlacedOrderId] = useState<string | null>(null)
+  const { barsHidden: mobileBarsHidden, miniCatsVisible } = useMobileScrollChrome(routeHash)
 
   useEffect(() => {
     const onHashChange = () => setRouteHash(window.location.hash || '#/')
@@ -906,22 +909,52 @@ function App() {
         </nav>
       </header>
 
-      <MobileAppHeader
-        region={region}
-        currency={currency}
-        search={search}
-        cartCount={cartCount}
-        brandMain={siteContent.brandMain || 'JUNQIAO'}
-        brandHighlight={siteContent.brandHighlight || 'TOOLS'}
-        onSearchChange={setSearch}
-        onSearchSubmit={() => navigateTo('#/explore')}
-        onOpenLocalePicker={() => setMobileLocaleOpen(true)}
-        onOpenFilter={() => navigateTo('#/explore')}
-        onOpenCart={() => navigateTo('#/cart')}
-      />
+      {routeHash !== '#/search' && (
+        <MobileAppHeader
+          region={region}
+          currency={currency}
+          search={search}
+          cartCount={cartCount}
+          brandMain={siteContent.brandMain || 'JUNQIAO'}
+          brandHighlight={siteContent.brandHighlight || 'TOOLS'}
+          categories={categories}
+          barsHidden={mobileBarsHidden}
+          miniCatsVisible={miniCatsVisible}
+          onSelectCategory={(catName) => selectCategoryAndScroll(catName)}
+          onSearchChange={setSearch}
+          onOpenSearchPage={() => navigateTo('#/search')}
+          onOpenLocalePicker={() => setMobileLocaleOpen(true)}
+          onOpenCart={() => navigateTo('#/cart')}
+        />
+      )}
 
       <main id="top">
         {(() => {
+          if (routeHash === '#/search') {
+            return (
+              <MobileSearchPage
+                region={region}
+                search={search}
+                cartCount={cartCount}
+                categories={categories}
+                products={products}
+                favorites={favorites}
+                formatMoney={formatMoney}
+                localizeProduct={localizeProduct}
+                localizeCat={localizeCat}
+                onSearchChange={setSearch}
+                onBack={() => {
+                  if (window.history.length > 1) window.history.back()
+                  else navigateTo('#/')
+                }}
+                onOpenCart={() => navigateTo('#/cart')}
+                onSelectCategory={(cat) => selectCategoryAndScroll(cat)}
+                onOpenProduct={openQuickView}
+                onAddToCart={(prod) => addToCart(prod, 1)}
+                onToggleFavorite={toggleFavorite}
+              />
+            )
+          }
           if (routeHash === '#/explore') {
             return (
               <MobileExploreView
@@ -2107,7 +2140,7 @@ function App() {
         })()}
       </main>
 
-      <footer className="footer" id="footer">
+      <footer className={`footer ${routeHash === '#/search' ? 'mwire-hide-on-search' : ''}`} id="footer">
         <div className="footer-garden-backdrop" aria-hidden="true">
           <img src="/__uploads/footer-construction-skyline.png?v=2" alt="" loading="lazy" />
         </div>
@@ -2905,6 +2938,7 @@ function App() {
         routeHash={routeHash}
         favoritesCount={favorites.length}
         cartCount={cartCount}
+        hidden={mobileBarsHidden || routeHash === '#/search'}
         onNavigate={(hash) => {
           if (hash === '#/') setActiveCategory('All parts')
           navigateTo(hash)

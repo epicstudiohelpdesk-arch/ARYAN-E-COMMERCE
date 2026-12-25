@@ -8,31 +8,24 @@ export function FooterMonolith() {
         className="fm-stone fm-stone-back"
       />
 
-      {/* Right-background forged D-grip shovel tucked behind T / A */}
+      {/* Right-background stainless D-grip shovel / hoe tucked behind T / A */}
       <img
-        src="/__uploads/monolith-tool-shovel.png"
+        src="/__uploads/footer-tool-shovel.png"
         alt=""
         className="fm-vtool fm-vtool-back"
       />
 
-      {/* Wide Geometric Industrial Monolith Wordmark (Orbitron 900 matching TURION aesthetic) */}
+      {/* Wide Geometric Industrial Monolith Wordmark */}
       <div className="fm-wordmark">GUPTA</div>
 
-      {/* Left-foreground forged eye hoe overlapping G */}
+      {/* Left-foreground stainless garden trowel overlapping lower G */}
       <img
-        src="/__uploads/monolith-tool-hoe.png"
+        src="/__uploads/footer-tool-trowel.png"
         alt=""
-        className="fm-vtool fm-vtool-shovel"
+        className="fm-vtool fm-vtool-trowel"
       />
 
-      {/* Center hero forged rail-steel pickaxe overlapping U / P */}
-      <img
-        src="/__uploads/monolith-tool-pickaxe.png"
-        alt=""
-        className="fm-vtool fm-vtool-pickaxe"
-      />
-
-      {/* Layered dark volcanic rocks overlapping & framing letters */}
+      {/* Layered dark volcanic rocks framing letters */}
       <img
         src="/__uploads/monolith-rock-corner.png"
         alt=""

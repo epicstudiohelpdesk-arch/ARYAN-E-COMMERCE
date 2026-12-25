@@ -695,7 +695,7 @@
   "siteContent": {
     "themeAccent": "blue",
     "brandMain": "GUPTA",
-    "brandHighlight": "FORGE",
+    "brandHighlight": "DYNASTY",
     "toplineAnnouncement": "",
     "searchPlaceholder": "",
     "marqueeText": "",
@@ -803,5 +803,5 @@
       "copyright": "© 2026 AutozPro. All rights reserved."
     }
   },
-  "updatedAt": 1798133148310
+  "updatedAt": 1798170511319
 }
