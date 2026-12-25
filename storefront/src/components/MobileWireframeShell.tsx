@@ -1151,10 +1151,65 @@ export function MobileHomeFeed({
 
   return (
     <div className="mwire-home mobile-only-chrome">
-      {/* Standalone Winter Sale Card Attached Below Upper Header Divider */}
-      <div className="mwire-winter-banner">
-        <span className="mwire-winter-pill">WINTER SALE</span>
-        <span className="mwire-winter-copy">Year-End Clearance · Up to 40% Off Export Orders</span>
+      {/* Standalone Festive Winter Sale Card Attached Below Upper Header Divider */}
+      <div className="mwire-winter-banner" aria-label="Winter Sale Year-End Clearance">
+        <div className="mwire-winter-scene" aria-hidden="true">
+          {/* Faded Background Construction Site Skyline */}
+          <img
+            src="/__uploads/splash-construction-skyline.png"
+            alt=""
+            className="mwire-winter-skyline-bg"
+          />
+
+          {/* Soft Snowy Drifts & Golden Stars */}
+          <svg
+            className="mwire-winter-bg-svg"
+            viewBox="0 0 390 96"
+            preserveAspectRatio="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M0 78 Q90 66 195 79 T390 74 V96 H0 Z" fill="#e9f4ff" opacity="0.88" />
+            <path d="M0 86 Q120 79 250 86 T390 83 V96 H0 Z" fill="#ffffff" opacity="0.95" />
+            <path d="M126 14 L128 19 L133 21 L128 23 L126 28 L124 23 L119 21 L124 19 Z" fill="#f59e0b" />
+            <path d="M268 18 L269.5 22 L273.5 23.5 L269.5 25 L268 29 L266.5 25 L262.5 23.5 L266.5 22 Z" fill="#60a5fa" />
+            <circle cx="96" cy="22" r="2" fill="#ffffff" />
+            <circle cx="296" cy="15" r="2" fill="#ffffff" />
+          </svg>
+
+          {/* Footer Basalt Stones Layer */}
+          <img src="/__uploads/monolith-rock-corner.png" alt="" className="mwire-winter-stone mwire-ws-left-corner" />
+          <img src="/__uploads/monolith-rock-left.png" alt="" className="mwire-winter-stone mwire-ws-left-mid" />
+          <img src="/__uploads/monolith-rock-back.png" alt="" className="mwire-winter-stone mwire-ws-right-back" />
+          <img src="/__uploads/monolith-rock-right.png" alt="" className="mwire-winter-stone mwire-ws-right-corner" />
+
+          {/* Cartoon-Style Foreground Workers with Forged Tools */}
+          <img
+            src="/__uploads/winter-worker-left.png"
+            alt=""
+            className="mwire-winter-worker mwire-winter-worker-left"
+          />
+          <img
+            src="/__uploads/winter-worker-right.png"
+            alt=""
+            className="mwire-winter-worker mwire-winter-worker-right"
+          />
+        </div>
+
+        <div className="mwire-winter-center">
+          <div className="mwire-winter-headline">
+            <span className="mwire-wh-kicker">WINTER HARDWARE SALE</span>
+            <strong className="mwire-wh-main">
+              YEAR-END <em>40% OFF</em>
+            </strong>
+          </div>
+          <div className="mwire-winter-subpill">
+            <span>Clearance Deals in</span>
+            <b>EXPORT</b>
+            <span className="mwire-winter-subarrow" aria-hidden="true">
+              <ChevronRight size={10} strokeWidth={3} />
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Swipable Auto-Rotating 6-Card Ad Carousel + Indicators */}
