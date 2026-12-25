@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FooterMonolith } from './components/FooterMonolith'
+import { SplashScreen } from './components/SplashScreen'
 import {
   MobileAppHeader,
   MobileBottomNav,
@@ -604,8 +605,30 @@ function App() {
     notify(`${nextT.toasts.languageSet} ${meta.nativeName} (${meta.name})`)
   }
 
+  const [splashPhase, setSplashPhase] = useState<'hold' | 'reveal' | 'done'>(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return 'done'
+    }
+    return 'hold'
+  })
+
+  useEffect(() => {
+    if (splashPhase === 'done') return
+    const revealTimer = window.setTimeout(() => setSplashPhase('reveal'), 2050)
+    const doneTimer = window.setTimeout(() => setSplashPhase('done'), 2850)
+    return () => {
+      window.clearTimeout(revealTimer)
+      window.clearTimeout(doneTimer)
+    }
+  }, [])
+
   return (
-    <div className={`app theme-${siteContent.themeAccent || 'blue'}`}>
+    <>
+      <SplashScreen phase={splashPhase} />
+      <div className={`app theme-${siteContent.themeAccent || 'blue'}`}>
       <div className="topline desktop-topline">
         <div className="topline-bg" aria-hidden="true" />
         <div className="topline-inner">
@@ -2961,6 +2984,7 @@ function App() {
         onOpenOrders={() => navigateTo('#/orders')}
       />
     </div>
+    </>
   )
 }
 
