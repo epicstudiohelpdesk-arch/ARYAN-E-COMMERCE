@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FooterMonolith } from './components/FooterMonolith'
+import {
+  MobileAddAddressPage,
+  MobileAddressModal,
+  loadSavedAddresses,
+  loadSelectedAddressId,
+  saveAddressesToStorage,
+  type DeliveryAddress,
+} from './components/MobileAddressFlow'
 import { SplashScreen } from './components/SplashScreen'
 import {
   MobileAppHeader,
@@ -141,6 +149,8 @@ function App() {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null)
   const [quickViewQty, setQuickViewQty] = useState(1)
   const [mobileLocaleOpen, setMobileLocaleOpen] = useState(false)
+  const [addressModalOpen, setAddressModalOpen] = useState(false)
+  const [addAddressMode, setAddAddressMode] = useState<'current' | 'away'>('current')
   const [checkoutDone, setCheckoutDone] = useState<string | null>(null)
 
   const [userName, setUserName] = useState<string | null>(null)
@@ -163,6 +173,19 @@ function App() {
   })
 
   const [region, setRegion] = useState<RegionPreset>(initialLocale.region)
+  const [savedAddresses, setSavedAddresses] = useState<DeliveryAddress[]>(() =>
+    loadSavedAddresses(initialLocale.region),
+  )
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(() => loadSelectedAddressId())
+
+  const activeDeliveryAddress = useMemo(
+    () => savedAddresses.find((a) => a.id === selectedAddressId) || savedAddresses[0],
+    [savedAddresses, selectedAddressId],
+  )
+
+  useEffect(() => {
+    saveAddressesToStorage(savedAddresses, selectedAddressId)
+  }, [savedAddresses, selectedAddressId])
   const [currency, setCurrency] = useState<CurrencyCode>(initialLocale.currency)
   const [language, setLanguage] = useState<LanguageCode>(() => normalizeLanguageCode(initialLocale.language))
   const [liveRates, setLiveRates] = useState<Record<string, number>>({})
@@ -932,7 +955,7 @@ function App() {
         </nav>
       </header>
 
-      {routeHash !== '#/search' && (
+      {routeHash !== '#/search' && routeHash !== '#/add-address' && (
         <MobileAppHeader
           region={region}
           currency={currency}
@@ -943,16 +966,37 @@ function App() {
           categories={categories}
           barsHidden={mobileBarsHidden}
           miniCatsVisible={miniCatsVisible}
+          addressLabel={activeDeliveryAddress?.label || 'HOME'}
+          addressText={activeDeliveryAddress?.fullLine || `${region.countryName} · Direct Export Hub`}
           onSelectCategory={(catName) => selectCategoryAndScroll(catName)}
           onSearchChange={setSearch}
           onOpenSearchPage={() => navigateTo('#/search')}
           onOpenLocalePicker={() => setMobileLocaleOpen(true)}
+          onOpenAddressModal={() => setAddressModalOpen(true)}
           onOpenCart={() => navigateTo('#/cart')}
         />
       )}
 
       <main id="top">
         {(() => {
+          if (routeHash === '#/add-address') {
+            return (
+              <MobileAddAddressPage
+                region={region}
+                initialMode={addAddressMode}
+                onBack={() => {
+                  if (window.history.length > 1) window.history.back()
+                  else navigateTo('#/')
+                }}
+                onSaveNewAddress={(newAddr) => {
+                  setSavedAddresses((prev) => [newAddr, ...prev])
+                  setSelectedAddressId(newAddr.id)
+                  setToast('Delivery address saved')
+                  navigateTo('#/')
+                }}
+              />
+            )
+          }
           if (routeHash === '#/search') {
             return (
               <MobileSearchPage
@@ -2164,7 +2208,10 @@ function App() {
         })()}
       </main>
 
-      <footer className={`footer ${routeHash === '#/search' ? 'mwire-hide-on-search' : ''}`} id="footer">
+      <footer
+        className={`footer ${routeHash === '#/search' || routeHash === '#/add-address' ? 'mwire-hide-on-search' : ''}`}
+        id="footer"
+      >
         <div className="footer-garden-backdrop" aria-hidden="true">
           <img src="/__uploads/footer-construction-skyline.png?v=2" alt="" loading="lazy" />
         </div>
@@ -2962,12 +3009,42 @@ function App() {
         routeHash={routeHash}
         favoritesCount={favorites.length}
         cartCount={cartCount}
-        hidden={mobileBarsHidden || routeHash === '#/search'}
+        hidden={mobileBarsHidden || routeHash === '#/search' || routeHash === '#/add-address'}
         onNavigate={(hash) => {
           if (hash === '#/') setActiveCategory('All parts')
           navigateTo(hash)
         }}
         onOpenAccount={() => navigateTo('#/profile')}
+      />
+
+      <MobileAddressModal
+        open={addressModalOpen}
+        region={region}
+        addresses={savedAddresses}
+        selectedId={selectedAddressId}
+        onClose={() => setAddressModalOpen(false)}
+        onSelectAddress={(id) => {
+          setSelectedAddressId(id)
+          setToast('Delivery address updated')
+        }}
+        onDeleteAddress={(id) => {
+          setSavedAddresses((prev) => {
+            const next = prev.filter((a) => a.id !== id)
+            if (selectedAddressId === id && next[0]) {
+              setSelectedAddressId(next[0].id)
+            }
+            return next
+          })
+        }}
+        onSaveDetectedAddress={(addr) => {
+          setSavedAddresses((prev) => [addr, ...prev.slice(0, 7)])
+          setSelectedAddressId(addr.id)
+          setToast('Current location selected')
+        }}
+        onStartAddFlow={(mode) => {
+          setAddAddressMode(mode)
+          navigateTo('#/add-address')
+        }}
       />
 
       <MobileLocaleModal

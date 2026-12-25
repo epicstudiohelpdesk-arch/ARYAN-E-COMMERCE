@@ -145,7 +145,10 @@ type MobileHeaderProps = {
   onSearchChange: (val: string) => void
   onOpenSearchPage: () => void
   onOpenLocalePicker: () => void
+  onOpenAddressModal: () => void
   onOpenCart: () => void
+  addressLabel?: string
+  addressText?: string
 }
 
 const RECENT_SEARCHES_KEY = 'autozpro_recent_searches'
@@ -361,13 +364,15 @@ export function MobileAppHeader({
   brandHighlight,
   categories,
   barsHidden,
-  miniCatsVisible,
   cartCount,
   onSelectCategory,
   onSearchChange,
   onOpenSearchPage,
   onOpenLocalePicker,
+  onOpenAddressModal,
   onOpenCart,
+  addressLabel,
+  addressText,
 }: MobileHeaderProps) {
   const langHint =
     region.language && region.countryCode ? `${region.language}-${region.countryCode}` : 'en-US'
@@ -385,12 +390,20 @@ export function MobileAppHeader({
       <header className={`mwire-header mobile-only-chrome ${barsHidden ? 'is-collapsed' : ''}`}>
         <div className="mwire-collapsible-top">
           <div className="mwire-collapsible-inner">
-            <div className="mwire-brand-strip">
-              <span className="mwire-brand-badge">
-                {region.flag} <strong>{brandMain || 'JUNQIAO'}</strong>{' '}
-                <em>{brandHighlight || 'TOOLS'}</em>
-              </span>
-              <span className="mwire-strip-note">20ft / 40ft Factory Direct</span>
+            <div className="mwire-brand-strip" aria-label="Year End Sale">
+              <div className="mwire-strip-track">
+                {[0, 1].map((dup) => (
+                  <div className="mwire-strip-group" key={dup} aria-hidden={dup === 1}>
+                    <span className="mwire-strip-pill">YEAR END SALE</span>
+                    <strong>UP TO 40% OFF EXPORT ORDERS</strong>
+                    <span className="mwire-strip-sep">•</span>
+                    <span>{region.flag} {brandMain || 'JUNQIAO'} {brandHighlight || 'TOOLS'}</span>
+                    <span className="mwire-strip-sep">•</span>
+                    <strong>WINTER HARDWARE CLEARANCE · 20FT / 40FT FCL</strong>
+                    <span className="mwire-strip-sep">•</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="mwire-top-row">
@@ -423,6 +436,22 @@ export function MobileAppHeader({
                   <small>· {currency}</small>
                   <ChevronDown size={14} />
                 </span>
+              </button>
+            </div>
+
+            <div className="mwire-address-bar-wrap">
+              <button
+                type="button"
+                className="mwire-address-bar"
+                onClick={onOpenAddressModal}
+                aria-label="Select delivery address"
+              >
+                <Home size={13} strokeWidth={2.3} className="mwire-addr-home-ico" />
+                <span className="mwire-addr-text">
+                  <strong>{addressLabel || 'HOME'}</strong>
+                  <span>{addressText || `${region.countryName} · Direct Export Hub`}</span>
+                </span>
+                <ChevronDown size={14} className="mwire-addr-chev" />
               </button>
             </div>
           </div>
@@ -488,19 +517,22 @@ export function MobileAppHeader({
             onClick={onOpenCart}
             aria-label={`Shopping cart with ${cartCount} items`}
           >
+            <svg className="mwire-cart-corners" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+              <path d="M2 10V6A4 4 0 0 1 6 2H10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M28 2H32A4 4 0 0 1 36 6V10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M36 28V32A4 4 0 0 1 32 36H28" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M10 36H6A4 4 0 0 1 2 32V28" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
             <ShoppingCart size={18} strokeWidth={2} />
             {cartCount > 0 && <span className="mwire-bag-badge">{cartCount}</span>}
           </button>
         </form>
 
-        {/* Scrollable & Center-Aligned Category Strip below Searchbar when Product Categories scrolls out */}
-        <div
-          className={`mwire-sticky-cats-wrap ${miniCatsVisible ? 'is-visible' : ''}`}
-          aria-hidden={!miniCatsVisible}
-        >
+        {/* Compact Categories Row Directly Below Searchbar & Cart Icon */}
+        <div className="mwire-sticky-cats-wrap is-visible">
           <div className="mwire-sticky-cats">
             <div className="mwire-sticky-cats-inner">
-              {categories.map((cat) => {
+              {categories.map((cat, idx) => {
                 const IconComp = CATEGORY_ICONS[cat.iconKey] || Package
                 return (
                   <button
@@ -508,15 +540,17 @@ export function MobileAppHeader({
                     type="button"
                     title={cat.name}
                     aria-label={cat.name}
-                    tabIndex={miniCatsVisible ? 0 : -1}
-                    className={`mwire-sticky-cat-btn icon-${cat.color || 'blue'}`}
+                    className={`mwire-sticky-cat-btn ${idx === 0 ? 'is-active' : ''}`}
                     onClick={() => onSelectCategory(cat.name)}
                   >
-                    {cat.icons8 ? (
-                      <img src={photo(cat.icons8, 80)} alt="" />
-                    ) : (
-                      <IconComp size={18} strokeWidth={2} />
-                    )}
+                    <span className="mwire-sticky-cat-ico">
+                      {cat.icons8 ? (
+                        <img src={photo(cat.icons8, 84)} alt="" />
+                      ) : (
+                        <IconComp size={20} strokeWidth={1.9} />
+                      )}
+                    </span>
+                    <span className="mwire-sticky-cat-lbl">{cat.name}</span>
                   </button>
                 )
               })}
@@ -977,6 +1011,89 @@ export function MobileHomeFeed({
   const [selectedChip, setSelectedChip] = useState<string>('All')
   const [minRatingFour, setMinRatingFour] = useState(false)
   const [sortLowHigh, setSortLowHigh] = useState<'featured' | 'price-asc' | 'rating'>('featured')
+  const [activeAdIdx, setActiveAdIdx] = useState(0)
+  const adTrackRef = useRef<HTMLDivElement>(null)
+  const adPausedRef = useRef(false)
+
+  const promoAdCards = useMemo(
+    () => [
+      {
+        id: 'winter-shovel',
+        tone: 'ad-winter',
+        tag: 'WINTER SALE',
+        title: 'Forged Shovel Heads · Up to 35% Off',
+        image: '/__uploads/real-hero-shovel-cutout.png',
+        onClick: () => onSelectCategory('Shovel Heads'),
+      },
+      {
+        id: 'yearend-fcl',
+        tone: 'ad-cobalt',
+        tag: 'YEAR END',
+        title: '20ft / 40ft Container Bulk Pricing',
+        image: '/__uploads/real-JQ-S501SD.png',
+        onClick: () => onSeeAllCategories(),
+      },
+      {
+        id: 'machete-flash',
+        tone: 'ad-ember',
+        tag: 'HOT DEAL',
+        title: '65Mn Tempered Machetes · Export Pack',
+        image: '/__uploads/real-JQ-M204.png',
+        onClick: () => onSelectCategory('Machete'),
+      },
+      {
+        id: 'pickaxe-pro',
+        tone: 'ad-emerald',
+        tag: 'NEW STOCK',
+        title: 'Heavy Rail-Steel Pickaxes & Mattocks',
+        image: '/__uploads/real-JQ-P401.png',
+        onClick: () => onSelectCategory('Pickaxe'),
+      },
+      {
+        id: 'garden-forks',
+        tone: 'ad-violet',
+        tag: 'SEASONAL',
+        title: '4-Tine Spading Forks · Ash Handle',
+        image: '/__uploads/real-JQ-F102MY.png',
+        onClick: () => onSelectCategory('Forks'),
+      },
+      {
+        id: 'hoe-bundle',
+        tone: 'ad-gold',
+        tag: 'FACTORY',
+        title: 'Forged Eye Hoes · Direct OEM Dispatch',
+        image: '/__uploads/real-JQ-H301.png',
+        onClick: () => onSelectCategory('Hoe'),
+      },
+    ],
+    [onSeeAllCategories, onSelectCategory],
+  )
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (adPausedRef.current) return
+      const track = adTrackRef.current
+      if (!track) return
+      setActiveAdIdx((prev) => {
+        const next = (prev + 1) % promoAdCards.length
+        const target = track.children[next] as HTMLElement | undefined
+        const left = target ? Math.max(0, target.offsetLeft - 16) : next * track.clientWidth
+        track.scrollTo({ left, behavior: 'smooth' })
+        return next
+      })
+    }, 2200)
+    return () => window.clearInterval(timer)
+  }, [promoAdCards.length])
+
+  const jumpToAd = (idx: number) => {
+    setActiveAdIdx(idx)
+    const track = adTrackRef.current
+    if (track) {
+      const target = track.children[idx] as HTMLElement | undefined
+      const left = target ? Math.max(0, target.offsetLeft - 16) : idx * track.clientWidth
+      track.scrollTo({ left, behavior: 'smooth' })
+    }
+  }
 
   const exclusiveOffers = useMemo(() => {
     const heroImg = siteContent.hero?.image || '/__uploads/real-hero-shovel-cutout.png'
@@ -1034,65 +1151,70 @@ export function MobileHomeFeed({
 
   return (
     <div className="mwire-home mobile-only-chrome">
-      {/* 1. Product Categories (Compact, smooth horizontal scroll, no See All) */}
-      <section className="mwire-section" id="mwire-home-categories">
-        <div className="mwire-sec-head">
-          <h2>Product Categories</h2>
-        </div>
+      {/* Standalone Winter Sale Card Attached Below Upper Header Divider */}
+      <div className="mwire-winter-banner">
+        <span className="mwire-winter-pill">WINTER SALE</span>
+        <span className="mwire-winter-copy">Year-End Clearance · Up to 40% Off Export Orders</span>
+      </div>
 
-        <div className="mwire-cat-strip">
-          {categories.map((cat) => {
-            const IconComp = CATEGORY_ICONS[cat.iconKey] || Package
-            return (
-              <button
-                key={cat.id || cat.name}
-                type="button"
-                className="mwire-cat-circle-item"
-                onClick={() => onSelectCategory(cat.name)}
-              >
-                <span className={`mwire-cat-circle icon-${cat.color || 'blue'}`}>
-                  {cat.icons8 ? (
-                    <img src={photo(cat.icons8, 120)} alt={localizeCat(cat.name)} />
-                  ) : (
-                    <IconComp size={22} strokeWidth={1.9} />
-                  )}
-                </span>
-                <span className="mwire-cat-name">{localizeCat(cat.name)}</span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 2. Exclusive Offers (10px top spacing, side padding & crisp proportions) */}
-      <section className="mwire-section mwire-offers-section">
-        <div className="mwire-sec-head">
-          <h2>Exclusive Offers</h2>
-        </div>
-
-        <div className="mwire-offers-strip">
-          {exclusiveOffers.map((offer) => (
+      {/* Swipable Auto-Rotating 6-Card Ad Carousel + Indicators */}
+      <section className="mwire-promo-stack" aria-label="Seasonal promotions">
+        <div
+          ref={adTrackRef}
+          className="mwire-ad-carousel"
+          onTouchStart={() => {
+            adPausedRef.current = true
+          }}
+          onTouchEnd={() => {
+            window.setTimeout(() => {
+              adPausedRef.current = false
+            }, 2500)
+          }}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            const step = Math.max(1, el.scrollWidth / promoAdCards.length)
+            const idx = Math.round(el.scrollLeft / step)
+            if (idx >= 0 && idx < promoAdCards.length) {
+              setActiveAdIdx(idx)
+            }
+          }}
+        >
+          {promoAdCards.map((ad) => (
             <button
-              key={offer.title}
+              key={ad.id}
               type="button"
-              className={`mwire-offer-card ${offer.tone}`}
-              onClick={offer.onAction}
+              className={`mwire-ad-card ${ad.tone}`}
+              onClick={ad.onClick}
             >
-              <div className="mwire-offer-copy">
-                <span className="mwire-offer-kicker">{offer.kicker}</span>
-                <strong>{offer.title}</strong>
-                <p>{offer.subtitle}</p>
-                <span className="mwire-offer-btn">{offer.cta}</span>
+              <div className="mwire-ad-copy">
+                <span className="mwire-ad-tag">{ad.tag}</span>
+                <strong className="mwire-ad-title">{ad.title}</strong>
+                <span className="mwire-ad-sub">Direct Factory Dispatch</span>
               </div>
-              <div className="mwire-offer-media">
-                <img src={photo(offer.image, 420)} alt={offer.title} loading="lazy" draggable={false} />
+              <div className="mwire-ad-visual">
+                <img src={photo(ad.image, 260)} alt="" loading="lazy" draggable={false} />
+                <span className="mwire-ad-badge">AD</span>
               </div>
             </button>
           ))}
         </div>
+
+        <div className="mwire-ad-dots" role="tablist" aria-label="Promo card indicators">
+          {promoAdCards.map((ad, idx) => (
+            <button
+              key={`dot-${ad.id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeAdIdx === idx}
+              aria-label={`Promo slide ${idx + 1}`}
+              className={`mwire-ad-dot ${activeAdIdx === idx ? 'is-active' : ''}`}
+              onClick={() => jumpToAd(idx)}
+            />
+          ))}
+        </div>
       </section>
 
-      {/* 3. Trending Now (10px extra top spacing) */}
+      {/* 1. Trending Now */}
       <section className="mwire-section mwire-trending-section">
         <div className="mwire-sec-head">
           <h2>Trending Now</h2>
@@ -1139,6 +1261,34 @@ export function MobileHomeFeed({
               </article>
             )
           })}
+        </div>
+      </section>
+
+      {/* 3. Exclusive Offers (Positioned after Trending Now) */}
+      <section className="mwire-section mwire-offers-section">
+        <div className="mwire-sec-head">
+          <h2>Exclusive Offers</h2>
+        </div>
+
+        <div className="mwire-offers-strip">
+          {exclusiveOffers.map((offer) => (
+            <button
+              key={offer.title}
+              type="button"
+              className={`mwire-offer-card ${offer.tone}`}
+              onClick={offer.onAction}
+            >
+              <div className="mwire-offer-copy">
+                <span className="mwire-offer-kicker">{offer.kicker}</span>
+                <strong>{offer.title}</strong>
+                <p>{offer.subtitle}</p>
+                <span className="mwire-offer-btn">{offer.cta}</span>
+              </div>
+              <div className="mwire-offer-media">
+                <img src={photo(offer.image, 420)} alt={offer.title} loading="lazy" draggable={false} />
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 
