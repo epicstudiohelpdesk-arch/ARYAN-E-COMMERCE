@@ -2224,13 +2224,13 @@ button:active, [role="button"]:active, .header-cat-btn:active {
 }
 
 @media (max-width: 760px) {
-  .footer-monolith { min-height: 124px; padding-top: 12px; }
+  .footer-monolith { min-height: 124px; padding-top: 12px; width: 100%; max-width: 100%; padding-inline: 0; }
   .fm-vtool-trowel { height: 102px; bottom: -8px; left: 7%; }
   .fm-vtool-back { height: 112px; bottom: -6px; right: calc(16% - 22px); }
   .fm-stone-back { width: 32px; top: 4px; }
   .fm-stone-corner-left { width: 46px; }
-  .fm-stone-mid-left { width: 56px; bottom: -4px; }
-  .fm-stone-right { width: 108px; }
+  .fm-stone-mid-left { width: 52px; bottom: 32px; }
+  .fm-stone-right { width: 82px; right: -20px; bottom: 0; }
 }
 
 /* ================= Mobile-First App Wireframe Shell (Exact 3-Screen Design <= 760px) ================= */
@@ -4690,6 +4690,9 @@ button:active, [role="button"]:active, .header-cat-btn:active {
   .footer-monolith {
     min-height: 112px;
     padding-top: 14px;
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 0;
   }
   .fm-wordmark {
     font-size: clamp(54px, 17.5vw, 96px);
@@ -4705,8 +4708,8 @@ button:active, [role="button"]:active, .header-cat-btn:active {
     bottom: -4px;
   }
   .fm-stone-corner-left { width: 42px; }
-  .fm-stone-mid-left { width: 52px; bottom: -4px; }
-  .fm-stone-right { width: 92px; }
+  .fm-stone-mid-left { width: 52px; bottom: 32px; }
+  .fm-stone-right { width: 82px; right: -20px; bottom: 0; }
   .fm-stone-back { width: 28px; top: 4px; }
 
   /* Locale Bottom Sheet Modal (Flush to Bottom, Smooth Slide Up/Down) */
