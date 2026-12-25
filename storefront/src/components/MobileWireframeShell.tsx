@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronRight,
   Clock,
   Cog,
   Globe,
-  Headphones,
   Heart,
   HelpCircle,
   Home,
@@ -541,6 +541,7 @@ type MobileSearchPageProps = {
   onSearchChange: (val: string) => void
   onBack: () => void
   onOpenCart: () => void
+  onExploreAll: () => void
   onSelectCategory: (catName: string) => void
   onOpenProduct: (p: Product) => void
   onAddToCart: (p: Product) => void
@@ -560,6 +561,7 @@ export function MobileSearchPage({
   onSearchChange,
   onBack,
   onOpenCart,
+  onExploreAll,
   onSelectCategory,
   onOpenProduct,
   onAddToCart,
@@ -567,7 +569,6 @@ export function MobileSearchPage({
 }: MobileSearchPageProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [recentSearches, setRecentSearches] = useState<string[]>(loadRecentSearches)
-  const [resultSort, setResultSort] = useState<'relevance' | 'price-asc' | 'rating'>('relevance')
   const langHint =
     region.language && region.countryCode ? `${region.language}-${region.countryCode}` : 'en-US'
 
@@ -600,9 +601,9 @@ export function MobileSearchPage({
     })
   }
 
-  const recommendedProducts = useMemo(() => products.slice(0, 6), [products])
+  const recommendedProducts = useMemo(() => products.slice(0, 4), [products])
   const trendingProducts = useMemo(
-    () => [...products].sort((a, b) => b.rating - a.rating).slice(0, 6),
+    () => [...products].sort((a, b) => b.rating - a.rating).slice(0, 4),
     [products],
   )
 
@@ -618,7 +619,7 @@ export function MobileSearchPage({
   const matchingProducts = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return []
-    const hits = products.filter((p) => {
+    return products.filter((p) => {
       const loc = localizeProduct(p)
       return (
         loc.localizedName.toLowerCase().includes(q) ||
@@ -629,10 +630,7 @@ export function MobileSearchPage({
         loc.localizedDescription.toLowerCase().includes(q)
       )
     })
-    if (resultSort === 'price-asc') return [...hits].sort((a, b) => a.price - b.price)
-    if (resultSort === 'rating') return [...hits].sort((a, b) => b.rating - a.rating)
-    return hits
-  }, [products, search, localizeProduct, resultSort])
+  }, [products, search, localizeProduct])
 
   const renderSearchProductCard = (prod: Product, keyPrefix: string) => {
     const loc = localizeProduct(prod)
@@ -646,9 +644,6 @@ export function MobileSearchPage({
             onOpenProduct(prod)
           }}
         >
-          <span className={`mwire-dark-tag ${prod.stock <= 0 ? 'is-oos' : 'is-brand'}`}>
-            {prod.stock <= 0 ? 'Out of Stock' : loc.localizedCategory}
-          </span>
           <button
             type="button"
             className={`mwire-heart-btn ${isFav ? 'is-active' : ''}`}
@@ -818,16 +813,6 @@ export function MobileSearchPage({
             <h3>
               Results for &ldquo;{search.trim()}&rdquo; ({matchingProducts.length})
             </h3>
-            <select
-              className="mwire-sp-sort"
-              aria-label="Sort search results"
-              value={resultSort}
-              onChange={(e) => setResultSort(e.target.value as typeof resultSort)}
-            >
-              <option value="relevance">Relevance</option>
-              <option value="price-asc">Price: Low-High</option>
-              <option value="rating">Top Rated</option>
-            </select>
           </div>
 
           {matchingProducts.length === 0 ? (
@@ -908,8 +893,22 @@ export function MobileSearchPage({
                 <Sparkles size={14} /> Recommended Products
               </h3>
             </div>
-            <div className="mwire-grid-2col mwire-sheet-grid">
+            <div className="mwire-sp-hrow">
               {recommendedProducts.map((prod) => renderSearchProductCard(prod, 'sp-rec'))}
+              <button
+                type="button"
+                className="mwire-sp-explore-card is-rec"
+                onClick={onExploreAll}
+              >
+                <span className="mwire-sp-exp-ico">
+                  <LayoutGrid size={22} />
+                </span>
+                <strong>Explore All</strong>
+                <small>Browse full catalog</small>
+                <span className="mwire-sp-exp-arrow">
+                  <ChevronRight size={16} />
+                </span>
+              </button>
             </div>
           </section>
 
@@ -919,8 +918,22 @@ export function MobileSearchPage({
                 <TrendingUp size={14} /> Trending Products
               </h3>
             </div>
-            <div className="mwire-grid-2col mwire-sheet-grid">
+            <div className="mwire-sp-hrow">
               {trendingProducts.map((prod) => renderSearchProductCard(prod, 'sp-trd'))}
+              <button
+                type="button"
+                className="mwire-sp-explore-card is-trend"
+                onClick={onExploreAll}
+              >
+                <span className="mwire-sp-exp-ico">
+                  <TrendingUp size={22} />
+                </span>
+                <strong>Explore All</strong>
+                <small>See all trending tools</small>
+                <span className="mwire-sp-exp-arrow">
+                  <ChevronRight size={16} />
+                </span>
+              </button>
             </div>
           </section>
         </div>
@@ -1717,88 +1730,158 @@ export function MobileLocaleModal({
   onClose,
   onSelectCurrency,
   onSelectLanguage,
-  onOpenContact,
-  onOpenHelp,
-  onOpenOrders,
 }: MobileLocaleModalProps) {
-  if (!open) return null
+  const [mounted, setMounted] = useState(open)
+  const [visible, setVisible] = useState(false)
+  const [openMenu, setOpenMenu] = useState<'currency' | 'language' | null>(null)
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      setOpenMenu(null)
+      const raf = window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setVisible(true))
+      })
+      return () => window.cancelAnimationFrame(raf)
+    }
+    setVisible(false)
+    setOpenMenu(null)
+    const timer = window.setTimeout(() => setMounted(false), 480)
+    return () => window.clearTimeout(timer)
+  }, [open])
+
+  useEffect(() => {
+    if (!mounted) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [mounted, onClose])
+
+  if (!mounted) return null
+
+  const activeCurrency = currencies.find((c) => c.code === currency)
+  const activeLanguage = languages.find((l) => l.code === language)
+
   return (
     <div
-      className="modal-backdrop"
+      className={`mwire-locale-backdrop ${visible ? 'is-open' : ''}`}
       onMouseDown={(e) => {
         if (e.currentTarget === e.target) onClose()
       }}
     >
-      <div className="modal-card mwire-locale-sheet" role="dialog" aria-modal="true" aria-label="Region & Language">
-        <button type="button" className="close-drawer modal-close" aria-label="Close" onClick={onClose}>
-          <X size={18} />
-        </button>
-        <div className="mwire-sheet-head">
-          <Globe size={18} />
-          <h3>Region, Currency &amp; Language</h3>
+      <div
+        className={`mwire-locale-sheet ${visible ? 'is-open' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Region, Currency & Language"
+      >
+        <div className="mwire-locale-handle" aria-hidden="true" />
+        <div className="mwire-locale-top">
+          <div className="mwire-locale-title">
+            <Globe size={18} />
+            <h3>Region, Currency &amp; Language</h3>
+          </div>
+          <button
+            type="button"
+            className="mwire-locale-close"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <X size={20} strokeWidth={2.2} />
+          </button>
         </div>
 
         <div className="mwire-sheet-fields">
-          <label>
-            Currency
-            <select
-              value={currency}
-              onChange={(e) => onSelectCurrency(e.target.value as CurrencyCode)}
+          <div className="mwire-dd-group">
+            <span className="mwire-dd-label">Currency</span>
+            <button
+              type="button"
+              className={`mwire-custom-dd-btn ${openMenu === 'currency' ? 'is-open' : ''}`}
+              aria-expanded={openMenu === 'currency'}
+              onClick={() => setOpenMenu((m) => (m === 'currency' ? null : 'currency'))}
             >
-              {currencies.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} — {c.label} ({c.symbol})
-                </option>
-              ))}
-            </select>
-          </label>
+              <span>
+                {activeCurrency
+                  ? `${activeCurrency.code} — ${activeCurrency.label} (${activeCurrency.symbol})`
+                  : currency}
+              </span>
+              <ChevronDown size={16} className="mwire-dd-chevron" />
+            </button>
+            {openMenu === 'currency' && (
+              <div className="mwire-custom-dd-menu" role="listbox" aria-label="Select currency">
+                {currencies.map((c) => {
+                  const selected = c.code === currency
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={`mwire-custom-dd-opt ${selected ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        onSelectCurrency(c.code)
+                        setOpenMenu(null)
+                      }}
+                    >
+                      <span>
+                        {c.code} — {c.label} ({c.symbol})
+                      </span>
+                      {selected && <Check size={15} />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
 
-          <label>
-            Language
-            <select
-              value={language}
-              onChange={(e) => onSelectLanguage(e.target.value as LanguageCode)}
+          <div className="mwire-dd-group">
+            <span className="mwire-dd-label">Language</span>
+            <button
+              type="button"
+              className={`mwire-custom-dd-btn ${openMenu === 'language' ? 'is-open' : ''}`}
+              aria-expanded={openMenu === 'language'}
+              onClick={() => setOpenMenu((m) => (m === 'language' ? null : 'language'))}
             >
-              {languages.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.nativeName} ({l.name})
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="mwire-sheet-links">
-          <button
-            type="button"
-            onClick={() => {
-              onClose()
-              onOpenOrders()
-            }}
-          >
-            <span><Package size={15} /> Track My Orders</span>
-            <ChevronRight size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose()
-              onOpenHelp()
-            }}
-          >
-            <span><HelpCircle size={15} /> Help Center &amp; Trade FAQ</span>
-            <ChevronRight size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose()
-              onOpenContact()
-            }}
-          >
-            <span><Headphones size={15} /> Contact Export Desk</span>
-            <ChevronRight size={15} />
-          </button>
+              <span>
+                {activeLanguage
+                  ? `${activeLanguage.nativeName} (${activeLanguage.name})`
+                  : language}
+              </span>
+              <ChevronDown size={16} className="mwire-dd-chevron" />
+            </button>
+            {openMenu === 'language' && (
+              <div className="mwire-custom-dd-menu" role="listbox" aria-label="Select language">
+                {languages.map((l) => {
+                  const selected = l.code === language
+                  return (
+                    <button
+                      key={l.code}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={`mwire-custom-dd-opt ${selected ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        onSelectLanguage(l.code)
+                        setOpenMenu(null)
+                      }}
+                    >
+                      <span>
+                        {l.nativeName} ({l.name})
+                      </span>
+                      {selected && <Check size={15} />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

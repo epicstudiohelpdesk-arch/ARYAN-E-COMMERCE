@@ -948,6 +948,7 @@ function App() {
                   else navigateTo('#/')
                 }}
                 onOpenCart={() => navigateTo('#/cart')}
+                onExploreAll={() => navigateTo('#/explore')}
                 onSelectCategory={(cat) => selectCategoryAndScroll(cat)}
                 onOpenProduct={openQuickView}
                 onAddToCart={(prod) => addToCart(prod, 1)}
