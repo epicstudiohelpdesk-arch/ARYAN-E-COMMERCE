@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,7 +17,6 @@ import {
   MessageSquare,
   Mic,
   Package,
-  Plus,
   Search,
   ShoppingCart,
   SlidersHorizontal,
@@ -154,6 +153,32 @@ type MobileHeaderProps = {
 
 const RECENT_SEARCHES_KEY = 'autozpro_recent_searches'
 const DEFAULT_RECENT_SEARCHES = ['Shovel Head', 'Forged Pickaxe', 'Machete', 'Hoe']
+
+const HIDDEN_CARD_TAGS = new Set(['HOT', 'NEW', 'FEATURED', 'PRO', 'FREE DELIVERY'])
+
+function getVisibleCardTag(prod: Product): string | null {
+  if (prod.stock <= 0) return 'Out of Stock'
+  const raw = (prod.badge || '').trim()
+  if (!raw || HIDDEN_CARD_TAGS.has(raw.toUpperCase())) return null
+  return raw
+}
+
+function CartAddIcon() {
+  return (
+    <svg className="mwire-cart-add-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 5.5h2.2l1.9 8.2a1.4 1.4 0 0 0 1.37 1.08h7.7a1.4 1.4 0 0 0 1.36-1.05l1.05-3.93H6.2"
+        stroke="currentColor"
+        strokeWidth="1.95"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="8.6" cy="19" r="1.45" fill="currentColor" />
+      <circle cx="15.4" cy="19" r="1.45" fill="currentColor" />
+      <path d="M18.5 2.5v6M15.5 5.5h6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 function loadRecentSearches(): string[] {
   try {
@@ -721,10 +746,7 @@ export function MobileSearchPage({
             disabled={prod.stock <= 0}
             onClick={() => onAddToCart(prod)}
           >
-            <span className="mwire-cart-plus-ico" aria-hidden="true">
-              <ShoppingCart size={15} />
-              <Plus size={9} strokeWidth={3} className="mwire-plus-sup" />
-            </span>
+            <CartAddIcon />
           </button>
         </div>
       </article>
@@ -1016,6 +1038,9 @@ export function MobileHomeFeed({
   const [activeAdIdx, setActiveAdIdx] = useState(0)
   const adTrackRef = useRef<HTMLDivElement>(null)
   const adPausedRef = useRef(false)
+  const adPhysicalIdxRef = useRef(0)
+  const adResetTimerRef = useRef<number | null>(null)
+  const adSwipeSettleRef = useRef<number | null>(null)
   const [activeOfferIdx, setActiveOfferIdx] = useState(0)
   const offerTrackRef = useRef<HTMLDivElement>(null)
   const offerPausedRef = useRef(false)
@@ -1093,31 +1118,56 @@ export function MobileHomeFeed({
   )
 
   useEffect(() => {
+    const total = promoAdCards.length
     const timer = window.setInterval(() => {
       if (adPausedRef.current) return
       const track = adTrackRef.current
       if (!track) return
-      const pad = parseFloat(window.getComputedStyle(track).paddingLeft) || 16
-      setActiveAdIdx((prev) => {
-        const next = (prev + 1) % promoAdCards.length
-        const target = track.children[next] as HTMLElement | undefined
-        const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
-        const left = next === 0 ? 0 : target ? Math.min(maxLeft, Math.max(0, target.offsetLeft - pad)) : next * track.clientWidth
-        track.scrollTo({ left, behavior: 'smooth' })
-        return next
-      })
-    }, 2200)
-    return () => window.clearInterval(timer)
+      if (adResetTimerRef.current) {
+        window.clearTimeout(adResetTimerRef.current)
+        adResetTimerRef.current = null
+      }
+      const nextPhysical = adPhysicalIdxRef.current + 1
+      if (nextPhysical > total) {
+        track.scrollTo({ left: 0, behavior: 'auto' })
+        adPhysicalIdxRef.current = 1
+        setActiveAdIdx(1 % total)
+        const target = track.children[1] as HTMLElement | undefined
+        if (target) track.scrollTo({ left: target.offsetLeft, behavior: 'smooth' })
+        return
+      }
+      adPhysicalIdxRef.current = nextPhysical
+      setActiveAdIdx(nextPhysical % total)
+      const target = track.children[nextPhysical] as HTMLElement | undefined
+      const left = target ? target.offsetLeft : nextPhysical * track.clientWidth
+      track.scrollTo({ left, behavior: 'smooth' })
+      if (nextPhysical === total) {
+        adResetTimerRef.current = window.setTimeout(() => {
+          if (adTrackRef.current) {
+            adTrackRef.current.scrollTo({ left: 0, behavior: 'auto' })
+          }
+          adPhysicalIdxRef.current = 0
+        }, 520)
+      }
+    }, 2400)
+    return () => {
+      window.clearInterval(timer)
+      if (adResetTimerRef.current) window.clearTimeout(adResetTimerRef.current)
+      if (adSwipeSettleRef.current) window.clearTimeout(adSwipeSettleRef.current)
+    }
   }, [promoAdCards.length])
 
   const jumpToAd = (idx: number) => {
+    if (adResetTimerRef.current) {
+      window.clearTimeout(adResetTimerRef.current)
+      adResetTimerRef.current = null
+    }
+    adPhysicalIdxRef.current = idx
     setActiveAdIdx(idx)
     const track = adTrackRef.current
     if (track) {
-      const pad = parseFloat(window.getComputedStyle(track).paddingLeft) || 16
       const target = track.children[idx] as HTMLElement | undefined
-      const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
-      const left = idx === 0 ? 0 : target ? Math.min(maxLeft, Math.max(0, target.offsetLeft - pad)) : idx * track.clientWidth
+      const left = target ? target.offsetLeft : idx * track.clientWidth
       track.scrollTo({ left, behavior: 'smooth' })
     }
   }
@@ -1293,75 +1343,89 @@ export function MobileHomeFeed({
           }}
           onScroll={(e) => {
             const el = e.currentTarget
-            const step = Math.max(1, el.scrollWidth / promoAdCards.length)
-            const idx = Math.round(el.scrollLeft / step)
-            if (idx >= 0 && idx < promoAdCards.length) {
-              setActiveAdIdx(idx)
+            const total = promoAdCards.length
+            const slideEl = el.children[0] as HTMLElement | undefined
+            const step = slideEl ? slideEl.offsetWidth : Math.max(1, el.clientWidth)
+            const idx = Math.round(el.scrollLeft / Math.max(1, step))
+            if (idx >= 0 && idx <= total) {
+              adPhysicalIdxRef.current = idx
+              setActiveAdIdx(idx % total)
+              if (idx === total) {
+                if (adSwipeSettleRef.current) window.clearTimeout(adSwipeSettleRef.current)
+                adSwipeSettleRef.current = window.setTimeout(() => {
+                  if (adTrackRef.current) {
+                    adTrackRef.current.scrollTo({ left: 0, behavior: 'auto' })
+                  }
+                  adPhysicalIdxRef.current = 0
+                }, 180)
+              }
             }
           }}
         >
-          {promoAdCards.map((ad) => (
-            <button
-              key={ad.id}
-              type="button"
-              className={`mwire-ad-card ${ad.tone}`}
-              onClick={ad.onClick}
-            >
-              <svg
-                className="mwire-ad-decor"
-                viewBox="0 0 360 124"
-                preserveAspectRatio="none"
-                aria-hidden="true"
+          {[...promoAdCards, { ...promoAdCards[0], id: `${promoAdCards[0].id}-clone`, isClone: true }].map((ad) => (
+            <div key={ad.id} className="mwire-ad-slide" aria-hidden={'isClone' in ad ? true : undefined}>
+              <button
+                type="button"
+                className={`mwire-ad-card ${ad.tone}`}
+                onClick={ad.onClick}
+                tabIndex={'isClone' in ad ? -1 : undefined}
               >
-                <defs>
-                  <pattern
-                    id={`grid-${ad.id}`}
-                    width="18"
-                    height="18"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 18 0 L 0 0 0 18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="0.6"
-                      opacity="0.14"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="360" height="124" fill={`url(#grid-${ad.id})`} />
-                <circle cx="28" cy="18" r="56" fill="currentColor" opacity="0.06" />
-                <path
-                  d="M178 -6 L216 -6 L190 130 L152 130 Z"
-                  fill="currentColor"
-                  opacity="0.08"
-                />
-              </svg>
+                <svg
+                  className="mwire-ad-decor"
+                  viewBox="0 0 360 124"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <pattern
+                      id={`grid-${ad.id}`}
+                      width="18"
+                      height="18"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <path
+                        d="M 18 0 L 0 0 0 18"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="0.6"
+                        opacity="0.14"
+                      />
+                    </pattern>
+                  </defs>
+                  <rect width="360" height="124" fill={`url(#grid-${ad.id})`} />
+                  <circle cx="28" cy="18" r="56" fill="currentColor" opacity="0.06" />
+                  <path
+                    d="M178 -6 L216 -6 L190 130 L152 130 Z"
+                    fill="currentColor"
+                    opacity="0.08"
+                  />
+                </svg>
 
-              <div className="mwire-ad-copy">
-                <div className="mwire-ad-badges">
-                  <span className="mwire-ad-tag">{ad.tag}</span>
-                  <span className="mwire-ad-metric">{ad.metric}</span>
+                <div className="mwire-ad-copy">
+                  <div className="mwire-ad-badges">
+                    <span className="mwire-ad-tag">{ad.tag}</span>
+                    <span className="mwire-ad-metric">{ad.metric}</span>
+                  </div>
+                  <strong className="mwire-ad-title">{ad.title}</strong>
+                  <span className="mwire-ad-sub">{ad.sub}</span>
+                  <span className="mwire-ad-cta">
+                    {ad.cta}
+                    <ArrowRight size={11} strokeWidth={2.7} aria-hidden="true" />
+                  </span>
                 </div>
-                <strong className="mwire-ad-title">{ad.title}</strong>
-                <span className="mwire-ad-sub">{ad.sub}</span>
-                <span className="mwire-ad-cta">
-                  {ad.cta}
-                  <ArrowRight size={11} strokeWidth={2.7} aria-hidden="true" />
-                </span>
-              </div>
 
-              <div className="mwire-ad-visual">
-                <span className="mwire-ad-spotlight" aria-hidden="true" />
-                <img
-                  src={photo(ad.image, 260)}
-                  alt={ad.title}
-                  loading="eager"
-                  decoding="async"
-                  draggable={false}
-                />
-              </div>
-            </button>
+                <div className="mwire-ad-visual">
+                  <span className="mwire-ad-spotlight" aria-hidden="true" />
+                  <img
+                    src={photo(ad.image, 260)}
+                    alt={ad.title}
+                    loading="eager"
+                    decoding="async"
+                    draggable={false}
+                  />
+                </div>
+              </button>
+            </div>
           ))}
         </div>
 
@@ -1632,64 +1696,91 @@ export function MobileHomeFeed({
           {justForYouItems.map((prod, idx) => {
             const loc = localizeProduct(prod)
             const isFav = favorites.includes(prod.id)
-            const tag =
-              prod.stock <= 0
-                ? 'Out of Stock'
-                : prod.badge || (idx % 2 === 0 ? 'Featured' : 'Free Delivery')
+            const tag = getVisibleCardTag(prod)
             const tagClass =
               prod.stock <= 0 ? 'is-oos' : idx % 2 === 0 ? 'is-brand' : 'is-dark'
             return (
-              <article key={`m-jfy-${prod.id}`} className="mwire-grid-card">
-                <div className="mwire-card-media mwire-card-media-lg" onClick={() => onOpenProduct(prod)}>
-                  <span className={`mwire-dark-tag ${tagClass}`}>{tag}</span>
-                  <button
-                    type="button"
-                    className={`mwire-heart-btn ${isFav ? 'is-active' : ''}`}
-                    aria-label={isFav ? 'Remove from saved' : 'Save product'}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onToggleFavorite(prod)
-                    }}
-                  >
-                    <Heart size={16} strokeWidth={2.1} fill={isFav ? '#e1444b' : 'none'} />
-                  </button>
-                  <img src={photo(prod.image, 420)} alt={loc.localizedName} loading="lazy" />
-                </div>
-
-                <div className="mwire-rating-line">
-                  <Star size={11} fill="#f0b526" stroke="#f0b526" />
-                  <span>
-                    {prod.rating.toFixed(1)}({prod.reviews})
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  className="mwire-card-title"
-                  onClick={() => onOpenProduct(prod)}
-                >
-                  {loc.localizedName}
-                </button>
-
-                <div className="mwire-grid-foot">
-                  <div className="mwire-price-row">
-                    <strong>{formatMoney(prod.price)}</strong>
-                    {prod.oldPrice && <del>{formatMoney(prod.oldPrice)}</del>}
+              <Fragment key={`m-jfy-${prod.id}`}>
+                <article className="mwire-grid-card">
+                  <div className="mwire-card-media mwire-card-media-lg" onClick={() => onOpenProduct(prod)}>
+                    {tag && <span className={`mwire-dark-tag ${tagClass}`}>{tag}</span>}
+                    <button
+                      type="button"
+                      className={`mwire-heart-btn ${isFav ? 'is-active' : ''}`}
+                      aria-label={isFav ? 'Remove from saved' : 'Save product'}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onToggleFavorite(prod)
+                      }}
+                    >
+                      <Heart size={16} strokeWidth={2.1} fill={isFav ? '#e1444b' : 'none'} />
+                    </button>
+                    <img src={photo(prod.image, 420)} alt={loc.localizedName} loading="lazy" />
                   </div>
+
+                  <div className="mwire-rating-line">
+                    <Star size={11} fill="#f0b526" stroke="#f0b526" />
+                    <span>
+                      {prod.rating.toFixed(1)}({prod.reviews})
+                    </span>
+                  </div>
+
                   <button
                     type="button"
-                    className="mwire-quick-add"
-                    aria-label={`Add ${loc.localizedName} to cart`}
-                    disabled={prod.stock <= 0}
-                    onClick={() => onAddToCart(prod)}
+                    className="mwire-card-title"
+                    onClick={() => onOpenProduct(prod)}
                   >
-                    <span className="mwire-cart-plus-ico" aria-hidden="true">
-                      <ShoppingCart size={15} />
-                      <Plus size={9} strokeWidth={3} className="mwire-plus-sup" />
-                    </span>
+                    {loc.localizedName}
                   </button>
-                </div>
-              </article>
+
+                  <div className="mwire-grid-foot">
+                    <div className="mwire-price-row">
+                      <strong>{formatMoney(prod.price)}</strong>
+                      {prod.oldPrice && <del>{formatMoney(prod.oldPrice)}</del>}
+                    </div>
+                    <button
+                      type="button"
+                      className="mwire-quick-add"
+                      aria-label={`Add ${loc.localizedName} to cart`}
+                      disabled={prod.stock <= 0}
+                      onClick={() => onAddToCart(prod)}
+                    >
+                      <CartAddIcon />
+                    </button>
+                  </div>
+                </article>
+
+                {idx === 5 && (
+                  <button
+                    type="button"
+                    className="mwire-jfy-mid-card"
+                    onClick={onSeeAllCategories}
+                  >
+                    <svg className="mwire-ad-decor" viewBox="0 0 360 108" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <pattern id="jfy-mid-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+                          <path d="M 18 0 L 0 0 0 18" fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.14" />
+                        </pattern>
+                      </defs>
+                      <rect width="360" height="108" fill="url(#jfy-mid-grid)" />
+                      <circle cx="30" cy="18" r="46" fill="currentColor" opacity="0.07" />
+                    </svg>
+                    <div className="mwire-jfy-mid-copy">
+                      <span className="mwire-jfy-mid-pill">FACTORY DIRECT · OEM</span>
+                      <strong>20ft &amp; 40ft Container Orders</strong>
+                      <small>48-pc export cartons · Custom heat-treated steel</small>
+                      <span className="mwire-jfy-mid-cta">
+                        Explore Full Lineup
+                        <ArrowRight size={11} strokeWidth={2.7} aria-hidden="true" />
+                      </span>
+                    </div>
+                    <div className="mwire-jfy-mid-visual" aria-hidden="true">
+                      <span className="mwire-ad-spotlight" />
+                      <img src="/__uploads/real-hero-shovel-cutout.png" alt="" loading="lazy" />
+                    </div>
+                  </button>
+                )}
+              </Fragment>
             )
           })}
         </div>
@@ -1849,16 +1940,13 @@ export function MobileExploreView({
           {filtered.map((prod, idx) => {
             const loc = localizeProduct(prod)
             const isFav = favorites.includes(prod.id)
-            const tag =
-              prod.stock <= 0
-                ? 'Out of Stock'
-                : prod.badge || (idx % 2 === 0 ? 'Featured' : 'Free Delivery')
+            const tag = getVisibleCardTag(prod)
             const tagClass =
               prod.stock <= 0 ? 'is-oos' : idx % 2 === 0 ? 'is-brand' : 'is-dark'
             return (
               <article key={`m-exp-${prod.id}`} className="mwire-grid-card">
                 <div className="mwire-card-media mwire-card-media-lg" onClick={() => onOpenProduct(prod)}>
-                  <span className={`mwire-dark-tag ${tagClass}`}>{tag}</span>
+                  {tag && <span className={`mwire-dark-tag ${tagClass}`}>{tag}</span>}
                   <button
                     type="button"
                     className={`mwire-heart-btn ${isFav ? 'is-active' : ''}`}
@@ -1900,10 +1988,7 @@ export function MobileExploreView({
                     disabled={prod.stock <= 0}
                     onClick={() => onAddToCart(prod)}
                   >
-                    <span className="mwire-cart-plus-ico" aria-hidden="true">
-                      <ShoppingCart size={15} />
-                      <Plus size={9} strokeWidth={3} className="mwire-plus-sup" />
-                    </span>
+                    <CartAddIcon />
                   </button>
                 </div>
               </article>

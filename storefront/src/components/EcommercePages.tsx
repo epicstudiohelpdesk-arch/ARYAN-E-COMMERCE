@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
+  BadgePercent,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
-  CreditCard,
   Headphones,
   Heart,
   HelpCircle,
+  Landmark,
   Mail,
   MapPin,
+  Minus,
   Package,
   Phone,
+  Plus,
   Search,
   Send,
   ShieldCheck,
@@ -21,8 +25,11 @@ import {
   Star,
   Trash2,
   Truck,
+  Wallet,
+  X,
 } from 'lucide-react'
 import { photo, type CategoryItem, type Product, type Transaction } from '../data'
+import type { DeliveryAddress } from './MobileAddressFlow'
 
 export type CartItemEntry = {
   product: Product
@@ -39,124 +46,212 @@ type CartPageProps = {
   onOpenProduct: (product: Product) => void
   onContinueShopping: () => void
   onProceedCheckout: () => void
+  onOpenProfile?: () => void
 }
+
+const PROMO_STORAGE_KEY = 'guptaforge_cart_promo_v1'
 
 export function CartPage({
   items,
   subtotal,
-  freeShipThreshold,
-  formatMoney,
   onUpdateQty,
-  onRemove,
   onOpenProduct,
   onContinueShopping,
   onProceedCheckout,
+  formatMoney,
 }: CartPageProps) {
-  const shipping = subtotal === 0 || subtotal >= freeShipThreshold ? 0 : 14.95
-  const total = subtotal + shipping
-  const totalCount = items.reduce((s, i) => s + i.qty, 0)
+  const [promoOpen, setPromoOpen] = useState(false)
+  const [promoInput, setPromoInput] = useState(() => {
+    try {
+      return window.localStorage.getItem(PROMO_STORAGE_KEY) || ''
+    } catch {
+      return ''
+    }
+  })
+  const [appliedPromo, setAppliedPromo] = useState(() => {
+    try {
+      return window.localStorage.getItem(PROMO_STORAGE_KEY) || ''
+    } catch {
+      return ''
+    }
+  })
+
+  const discount = appliedPromo ? Number((subtotal * 0.1).toFixed(2)) : 0
+  const total = Math.max(0, subtotal - discount)
+
+  const handleApplyPromo = (e: React.FormEvent) => {
+    e.preventDefault()
+    const clean = promoInput.trim().toUpperCase()
+    if (!clean) return
+    setAppliedPromo(clean)
+    setPromoOpen(false)
+    try {
+      window.localStorage.setItem(PROMO_STORAGE_KEY, clean)
+    } catch {
+      // ignore storage failure
+    }
+  }
+
+  const handleClearPromo = () => {
+    setAppliedPromo('')
+    setPromoInput('')
+    try {
+      window.localStorage.removeItem(PROMO_STORAGE_KEY)
+    } catch {
+      // ignore storage failure
+    }
+  }
 
   return (
-    <div className="ecom-page page-width">
-      <div className="ecom-page-head">
-        <div>
-          <button type="button" className="ecom-back-link" onClick={onContinueShopping}>
-            <ArrowLeft size={15} /> Continue Shopping
+    <div className="min-flow-wrap">
+      <div className="min-flow-page">
+        <div className="min-cart-head-bar">
+          <button
+            type="button"
+            className="min-back-arrow-btn"
+            onClick={onContinueShopping}
+            aria-label="Back to Storefront"
+          >
+            <ArrowLeft size={22} strokeWidth={2.3} />
           </button>
-          <h1>Shopping Cart ({totalCount})</h1>
-        </div>
-      </div>
 
-      {items.length === 0 ? (
-        <div className="ecom-empty-card">
-          <ShoppingCart size={44} strokeWidth={1.5} />
-          <h2>Your shopping cart is empty</h2>
-          <p>Browse our forged agricultural &amp; garden tools to add items to your cart.</p>
-          <button type="button" className="pdp-btn-primary" onClick={onContinueShopping}>
-            Explore Catalog
-          </button>
+          <div className="min-cart-heading">
+            <span className="min-h-bold">My</span>
+            <span className="min-h-light">Cart List</span>
+          </div>
         </div>
-      ) : (
-        <div className="ecom-two-col">
-          <div className="ecom-list-card">
-            {items.map(({ product, qty }) => (
-              <div className="ecom-cart-row" key={product.id}>
-                <button
-                  type="button"
-                  className="ecom-cart-thumb"
-                  onClick={() => onOpenProduct(product)}
-                >
-                  <img src={photo(product.image, 320)} alt={product.name} />
-                </button>
-                <div className="ecom-cart-info">
+
+        {items.length === 0 ? (
+          <div className="min-empty-box">
+            <div className="min-empty-ico" aria-hidden="true">
+              <ShoppingBag size={30} strokeWidth={1.7} />
+            </div>
+            <h2>Your cart list is empty</h2>
+            <p>Browse our forged agricultural &amp; industrial tools to add items.</p>
+            <button type="button" className="min-black-cta" onClick={onContinueShopping}>
+              Explore Catalog
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="min-cart-list">
+              {items.map(({ product, qty }) => (
+                <div className="min-cart-row" key={product.id}>
                   <button
                     type="button"
-                    className="ecom-cart-title"
+                    className="min-cart-thumb"
                     onClick={() => onOpenProduct(product)}
+                    aria-label={`View ${product.name}`}
                   >
-                    {product.name}
+                    <img src={photo(product.image, 260)} alt={product.name} />
                   </button>
-                  <div className="ecom-cart-meta">
-                    <span>SKU: {product.sku}</span>
-                    <span>·</span>
-                    <span>{product.category}</span>
-                  </div>
-                  <div className="ecom-cart-actions">
-                    <div className="pdp-qty-stepper sm">
-                      <button type="button" onClick={() => onUpdateQty(product.id, -1)}>
-                        −
-                      </button>
-                      <span>{qty}</span>
-                      <button type="button" onClick={() => onUpdateQty(product.id, 1)}>
-                        +
-                      </button>
-                    </div>
+
+                  <div className="min-cart-info">
                     <button
                       type="button"
-                      className="ecom-remove-btn"
-                      onClick={() => onRemove(product.id)}
+                      className="min-cart-name"
+                      onClick={() => onOpenProduct(product)}
                     >
-                      <Trash2 size={14} /> Remove
+                      {product.name}
+                    </button>
+                    <span className="min-cart-price">{formatMoney(product.price * qty)}</span>
+                  </div>
+
+                  <div className="min-vstepper" aria-label={`Quantity for ${product.name}`}>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateQty(product.id, 1)}
+                      aria-label="Increase quantity"
+                    >
+                      <Plus size={13} strokeWidth={2.5} />
+                    </button>
+                    <span className="min-vqty">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateQty(product.id, -1)}
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus size={13} strokeWidth={2.5} />
                     </button>
                   </div>
                 </div>
-                <div className="ecom-cart-price">
-                  <strong>{formatMoney(product.price * qty)}</strong>
-                  <small>{formatMoney(product.price)} each</small>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <aside className="ecom-summary-card">
-            <h3>Order Summary</h3>
-            <div className="ecom-summary-row">
-              <span>Items ({totalCount})</span>
-              <b>{formatMoney(subtotal)}</b>
-            </div>
-            <div className="ecom-summary-row">
-              <span>Shipping</span>
-              <b>{shipping === 0 ? 'FREE' : formatMoney(shipping)}</b>
-            </div>
-            {subtotal < freeShipThreshold && (
-              <p className="ecom-ship-hint">
-                Add {formatMoney(freeShipThreshold - subtotal)} more for free shipping.
-              </p>
+            {!promoOpen ? (
+              <div className="min-discount-pill">
+                <span className="min-discount-ico" aria-hidden="true">
+                  <BadgePercent size={18} strokeWidth={2} />
+                </span>
+                {appliedPromo ? (
+                  <div className="min-discount-applied">
+                    <span>
+                      Code <b>{appliedPromo}</b> applied (−10%)
+                    </span>
+                    <button type="button" onClick={handleClearPromo} aria-label="Remove discount code">
+                      <X size={15} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="min-discount-trigger"
+                    onClick={() => setPromoOpen(true)}
+                  >
+                    Do you have any discount code?
+                  </button>
+                )}
+              </div>
+            ) : (
+              <form className="min-discount-form" onSubmit={handleApplyPromo}>
+                <BadgePercent size={18} strokeWidth={2} className="min-discount-ico" />
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Enter code (e.g. GUPTA10)"
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                />
+                <button type="submit" className="min-discount-apply">
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  className="min-discount-cancel"
+                  onClick={() => setPromoOpen(false)}
+                  aria-label="Cancel promo code"
+                >
+                  <X size={15} />
+                </button>
+              </form>
             )}
-            <div className="ecom-summary-total">
-              <span>Total</span>
-              <strong>{formatMoney(total)}</strong>
+
+            <div className="min-cart-totals">
+              <div className="min-total-row">
+                <span>Subtotal</span>
+                <b>{formatMoney(subtotal)}</b>
+              </div>
+              {discount > 0 && (
+                <div className="min-total-row is-discount">
+                  <span>Discount ({appliedPromo})</span>
+                  <b>−{formatMoney(discount)}</b>
+                </div>
+              )}
+              <div className="min-dashed-sep" />
+              <div className="min-total-row is-grand">
+                <strong>Total</strong>
+                <strong>{formatMoney(total)}</strong>
+              </div>
             </div>
-            <button type="button" className="pdp-btn-primary full" onClick={onProceedCheckout}>
-              Proceed to Checkout
-            </button>
-            <div className="ecom-trust-mini">
-              <ShieldCheck size={15} />
-              <span>100% Secure Checkout &amp; Factory Warranty</span>
+
+            <div className="min-cart-cta-wrap">
+              <button type="button" className="min-black-cta" onClick={onProceedCheckout}>
+                Checkout
+              </button>
             </div>
-          </aside>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </div>
   )
 }
@@ -167,6 +262,11 @@ type CheckoutPageProps = {
   freeShipThreshold: number
   defaultEmail: string
   defaultName: string
+  savedAddresses?: DeliveryAddress[]
+  selectedAddressId?: string
+  onSelectAddress?: (id: string) => void
+  onOpenAddressModal?: () => void
+  onOpenProfile?: () => void
   formatMoney: (usd: number) => string
   onUpdateQty?: (productId: number, delta: number) => void
   onBackToCart: () => void
@@ -181,268 +281,254 @@ type CheckoutPageProps = {
 export function CheckoutPage({
   items,
   subtotal,
-  freeShipThreshold,
   defaultEmail,
   defaultName,
+  savedAddresses,
+  selectedAddressId,
+  onSelectAddress,
+  onOpenAddressModal,
   formatMoney,
-  onUpdateQty,
   onBackToCart,
   onPlaceOrder,
 }: CheckoutPageProps) {
-  const [fullName, setFullName] = useState(defaultName || 'Recipient')
-  const [email, setEmail] = useState(defaultEmail || 'buyer@company.com')
-  const [phone, setPhone] = useState('(+1) 555-2645-1999')
-  const [address, setAddress] = useState('Road 03, Industrial Supply Park')
-  const [city, setCity] = useState('Chicago, IL')
-  const [editingAddress, setEditingAddress] = useState(false)
-  const [deliverySpeed, setDeliverySpeed] = useState<'standard' | 'express'>('standard')
-  const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery')
-  const [promoCodeInput, setPromoCodeInput] = useState('23KPROMOCODE')
-  const [promoApplied, setPromoApplied] = useState(true)
+  const [localAddressId, setLocalAddressId] = useState(
+    selectedAddressId || savedAddresses?.[0]?.id || 'home',
+  )
+  const [paymentMethod, setPaymentMethod] = useState<'Mastercard' | 'Cash on Delivery' | 'Wire T/T'>(
+    'Mastercard',
+  )
 
-  const baseShipping = subtotal === 0 || subtotal >= freeShipThreshold ? 0 : 14.95
-  const shipping = deliverySpeed === 'express' ? 24.0 : baseShipping
-  const voucherSavings = promoApplied ? Math.min(subtotal * 0.1, 300) : 0
-  const total = Math.max(0, subtotal + shipping - voucherSavings)
+  const appliedPromo = useMemo(() => {
+    try {
+      return window.localStorage.getItem(PROMO_STORAGE_KEY) || ''
+    } catch {
+      return ''
+    }
+  }, [])
+
+  const discount = appliedPromo ? Number((subtotal * 0.1).toFixed(2)) : 0
+  const total = Math.max(0, subtotal - discount)
+
+  const displayAddresses = useMemo(() => {
+    if (savedAddresses && savedAddresses.length > 0) return savedAddresses
+    return [
+      {
+        id: 'home',
+        label: 'HOME' as const,
+        recipientName: defaultName || 'Aryan Gupta',
+        phone: '+91 98300 41290',
+        houseNo: '300 Post Street',
+        streetArea: 'Industrial Supply Park',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700144',
+        country: 'India',
+        fullLine: '300 Post Street, Kolkata, India 700144',
+        lat: 22.36,
+        lng: 88.43,
+      },
+      {
+        id: 'work',
+        label: 'WORK' as const,
+        recipientName: defaultName || 'GuptaForge Depot',
+        phone: '+91 98300 41290',
+        houseNo: '3891 Export Warehouse',
+        streetArea: 'Port Logistics Zone',
+        city: 'Haldia',
+        state: 'West Bengal',
+        pincode: '721602',
+        country: 'India',
+        fullLine: '3891 Export Warehouse, Haldia 721602',
+        lat: 22.06,
+        lng: 88.06,
+      },
+    ]
+  }, [defaultName, savedAddresses])
+
+  const activeAddressId = selectedAddressId || localAddressId
+  const activeAddress =
+    displayAddresses.find((a) => a.id === activeAddressId) || displayAddresses[0]
+
+  const chooseAddress = (id: string) => {
+    setLocalAddressId(id)
+    onSelectAddress?.(id)
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (items.length === 0) return
+    try {
+      window.localStorage.removeItem(PROMO_STORAGE_KEY)
+    } catch {
+      // ignore storage cleanup
+    }
     onPlaceOrder({
-      customer: fullName.trim() || 'Guest Buyer',
-      email: email.trim() || 'buyer@company.com',
+      customer: activeAddress?.recipientName || defaultName || 'Guest Buyer',
+      email: defaultEmail || 'buyer@guptaforge.com',
       paymentMethod,
       total,
     })
   }
 
   return (
-    <div className="ecom-page mwire-checkout-page page-width">
-      <div className="ecom-page-head mwire-checkout-head">
-        <button type="button" className="ecom-back-link mwire-back-btn" onClick={onBackToCart} aria-label="Back to cart">
-          <ArrowLeft size={18} /> <span className="desktop-back-txt">Back to Cart</span>
-        </button>
-        <h1>Check Out</h1>
-        <span className="mwire-head-spacer" aria-hidden="true" />
-      </div>
-
-      {items.length === 0 ? (
-        <div className="ecom-empty-card">
-          <ShoppingCart size={44} strokeWidth={1.5} />
-          <h2>No items in checkout</h2>
-          <p>Add forged hardware tools to your cart first before placing an order.</p>
-          <button type="button" className="pdp-btn-primary" onClick={onBackToCart}>
-            Go to Cart &amp; Store
+    <div className="min-flow-wrap">
+      <div className="min-flow-page">
+        <header className="min-flow-topbar">
+          <button
+            type="button"
+            className="min-back-title"
+            onClick={onBackToCart}
+            aria-label="Back to cart"
+          >
+            <ArrowLeft size={20} strokeWidth={2.2} />
+            <span>Checkout</span>
           </button>
-        </div>
-      ) : (
-      <form className="ecom-two-col mwire-checkout-form" onSubmit={handleSubmit}>
-        <div className="ecom-checkout-steps">
-          {/* ORDER SUMMARY (Exact Screen 2 Wireframe Layout) */}
-          <section className="mwire-chk-section">
-            <h3 className="mwire-chk-label">ORDER SUMMARY</h3>
-            <div className="mwire-chk-items">
-              {items.map(({ product, qty }) => (
-                <div className="mwire-chk-item" key={product.id}>
-                  <div className="mwire-chk-thumb">
-                    <img src={photo(product.image, 240)} alt={product.name} />
-                  </div>
-                  <div className="mwire-chk-item-body">
-                    <b>{product.name}</b>
-                    <small>{product.category}</small>
-                    <div className="mwire-chk-item-foot">
-                      <strong>{formatMoney(product.price * qty)}</strong>
-                      {onUpdateQty && (
-                        <div className="mwire-qty-pill">
-                          <button type="button" onClick={() => onUpdateQty(product.id, -1)} aria-label="Decrease quantity">
-                            −
-                          </button>
-                          <span>{qty}</span>
-                          <button type="button" onClick={() => onUpdateQty(product.id, 1)} aria-label="Increase quantity">
-                            +
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
+        </header>
+
+        {items.length === 0 ? (
+          <div className="min-empty-box">
+            <div className="min-empty-ico" aria-hidden="true">
+              <ShoppingCart size={28} strokeWidth={1.7} />
             </div>
-          </section>
-
-          {/* DELIVERY TO (Map Card + Address Summary + Inline Toggle) */}
-          <section className="mwire-chk-section">
-            <div className="mwire-chk-head-row">
-              <h3 className="mwire-chk-label">DELIVERY TO</h3>
-              <button
-                type="button"
-                className="mwire-inline-link"
-                onClick={() => setEditingAddress((v) => !v)}
-              >
-                {editingAddress ? 'Done' : 'Edit'}
-              </button>
-            </div>
-
-            {!editingAddress ? (
-              <div className="mwire-delivery-card">
-                <div className="mwire-mini-map" aria-hidden="true">
-                  <MapPin size={20} strokeWidth={2.2} />
-                </div>
-                <div className="mwire-delivery-info">
-                  <b>{fullName}</b>
-                  <small>Contact: {phone}</small>
-                  <small>Address: {address}, {city}</small>
-                </div>
-              </div>
-            ) : (
-              <div className="ecom-form-grid" style={{ marginTop: 8 }}>
-                <label>
-                  Recipient Name
-                  <input required value={fullName} onChange={(e) => setFullName(e.target.value)} />
-                </label>
-                <label>
-                  Email
-                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </label>
-                <label>
-                  Phone
-                  <input required value={phone} onChange={(e) => setPhone(e.target.value)} />
-                </label>
-                <label>
-                  City / Postal Code
-                  <input required value={city} onChange={(e) => setCity(e.target.value)} />
-                </label>
-                <label className="full">
-                  Street Address
-                  <input required value={address} onChange={(e) => setAddress(e.target.value)} />
-                </label>
-                <div className="full ecom-radio-grid">
-                  <label className={`ecom-radio-card ${deliverySpeed === 'standard' ? 'is-selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="delivery"
-                      checked={deliverySpeed === 'standard'}
-                      onChange={() => setDeliverySpeed('standard')}
-                    />
-                    <Truck size={16} />
-                    <div>
-                      <b>Standard Parcel</b>
-                      <small>{baseShipping === 0 ? 'FREE' : formatMoney(baseShipping)}</small>
-                    </div>
-                  </label>
-                  <label className={`ecom-radio-card ${deliverySpeed === 'express' ? 'is-selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="delivery"
-                      checked={deliverySpeed === 'express'}
-                      onChange={() => setDeliverySpeed('express')}
-                    />
-                    <Package size={16} />
-                    <div>
-                      <b>Express Air</b>
-                      <small>{formatMoney(24)}</small>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* PAYMENT METHOD */}
-          <section className="mwire-chk-section">
-            <h3 className="mwire-chk-label">PAYMENT METHOD</h3>
-            <div className="mwire-pay-stack">
-              {[
-                { label: 'Cash on Delivery', icon: Truck },
-                { label: 'Digital Payment', icon: CreditCard },
-              ].map((opt) => {
-                const IconC = opt.icon
-                const active = paymentMethod === opt.label
-                return (
-                  <label
-                    key={opt.label}
-                    className={`mwire-pay-row ${active ? 'is-selected' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      checked={active}
-                      onChange={() => setPaymentMethod(opt.label)}
-                    />
-                    <span className="mwire-pay-left">
-                      <IconC size={18} />
-                      <b>{opt.label}</b>
-                    </span>
-                    <span className={`mwire-radio-ring ${active ? 'is-checked' : ''}`} />
-                  </label>
-                )
-              })}
-            </div>
-          </section>
-
-          {/* Promo Code Row matching Screen 2 */}
-          <div className="mwire-promo-pill">
-            <input
-              type="text"
-              aria-label="Promo code"
-              placeholder="Enter voucher code..."
-              value={promoCodeInput}
-              onChange={(e) => {
-                setPromoCodeInput(e.target.value.toUpperCase())
-                setPromoApplied(false)
-              }}
-            />
-            {promoApplied && <CheckCircle2 size={17} className="mwire-promo-check" />}
-            <button
-              type="button"
-              className="mwire-promo-toggle"
-              onClick={() => {
-                if (promoApplied) {
-                  setPromoApplied(false)
-                  setPromoCodeInput('')
-                } else if (promoCodeInput.trim()) {
-                  setPromoApplied(true)
-                }
-              }}
-            >
-              {promoApplied ? 'Remove' : 'Apply'}
+            <h2>No items in checkout</h2>
+            <p>Add forged hardware tools to your cart first before placing an order.</p>
+            <button type="button" className="min-black-cta" onClick={onBackToCart}>
+              Back to Cart
             </button>
           </div>
-        </div>
+        ) : (
+          <form className="min-chk-form" onSubmit={handleSubmit}>
+            <section className="min-chk-group">
+              <div className="min-chk-group-head">
+                <h2>Address</h2>
+                {onOpenAddressModal && (
+                  <button
+                    type="button"
+                    className="min-chk-add-addr"
+                    onClick={onOpenAddressModal}
+                  >
+                    + Change / Add
+                  </button>
+                )}
+              </div>
 
-        {/* Summary Ledger + Full-Width CTA */}
-        <aside className="ecom-summary-card mwire-chk-ledger">
-          <div className="ecom-summary-row">
-            <span>Sub Total</span>
-            <b>{formatMoney(subtotal)}</b>
-          </div>
-          <div className="ecom-summary-row">
-            <span>Delivery Fee</span>
-            <b>{shipping === 0 ? formatMoney(0) : formatMoney(shipping)}</b>
-          </div>
-          <div className="ecom-summary-row">
-            <span>Discount</span>
-            <b>{formatMoney(0)}</b>
-          </div>
-          <div className="ecom-summary-row">
-            <span>Voucher Code</span>
-            <b>{voucherSavings > 0 ? `-${formatMoney(voucherSavings)}` : formatMoney(0)}</b>
-          </div>
-          <div className="ecom-summary-total">
-            <span>Total <small>(incl. VAT)</small></span>
-            <strong>{formatMoney(total)}</strong>
-          </div>
-          <button
-            type="submit"
-            className="pdp-btn-primary full mwire-place-btn"
-            disabled={items.length === 0}
-          >
-            <span>Place Order</span>
-            <strong>{formatMoney(total)}</strong>
-          </button>
-        </aside>
-      </form>
-      )}
+              <div className="min-select-stack">
+                {displayAddresses.map((addr) => {
+                  const selected = addr.id === activeAddress?.id
+                  const title =
+                    addr.label === 'HOME'
+                      ? 'Home'
+                      : addr.label === 'WORK'
+                        ? 'Office'
+                        : 'Warehouse'
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      className={`min-select-card ${selected ? 'is-selected' : ''}`}
+                      onClick={() => chooseAddress(addr.id)}
+                    >
+                      <div className="min-select-copy">
+                        <strong>{title}</strong>
+                        <span>
+                          {[addr.city, addr.country].filter(Boolean).join(', ')}
+                        </span>
+                        <span>
+                          {[addr.houseNo, addr.streetArea, addr.pincode].filter(Boolean).join(' ')}
+                        </span>
+                      </div>
+                      <span className={`min-check-sq ${selected ? 'is-checked' : ''}`} aria-hidden="true">
+                        <Check size={16} strokeWidth={2.8} />
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section className="min-chk-group">
+              <div className="min-chk-group-head">
+                <h2>Payment</h2>
+              </div>
+
+              <div className="min-select-stack">
+                <button
+                  type="button"
+                  className={`min-select-card ${paymentMethod === 'Mastercard' ? 'is-selected' : ''}`}
+                  onClick={() => setPaymentMethod('Mastercard')}
+                >
+                  <div className="min-select-copy">
+                    <strong>Mastercard</strong>
+                    <span className="min-pay-sub">
+                      <svg viewBox="0 0 28 18" width="22" height="14" aria-hidden="true">
+                        <circle cx="10" cy="9" r="7" fill="#EB001B" />
+                        <circle cx="18" cy="9" r="7" fill="#F79E1B" fillOpacity="0.92" />
+                      </svg>
+                      <span>•••• 3218</span>
+                    </span>
+                  </div>
+                  <span
+                    className={`min-check-sq ${paymentMethod === 'Mastercard' ? 'is-checked' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <Check size={16} strokeWidth={2.8} />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`min-select-card ${paymentMethod === 'Cash on Delivery' ? 'is-selected' : ''}`}
+                  onClick={() => setPaymentMethod('Cash on Delivery')}
+                >
+                  <div className="min-select-copy">
+                    <strong>Cash on Delivery</strong>
+                    <span className="min-pay-sub">
+                      <Wallet size={16} strokeWidth={2} />
+                      <span>{formatMoney(total)}</span>
+                    </span>
+                  </div>
+                  <span
+                    className={`min-check-sq ${paymentMethod === 'Cash on Delivery' ? 'is-checked' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <Check size={16} strokeWidth={2.8} />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`min-select-card ${paymentMethod === 'Wire T/T' ? 'is-selected' : ''}`}
+                  onClick={() => setPaymentMethod('Wire T/T')}
+                >
+                  <div className="min-select-copy">
+                    <strong>Wire T/T</strong>
+                    <span className="min-pay-sub">
+                      <Landmark size={16} strokeWidth={2} />
+                      <span>Export Container Settlement</span>
+                    </span>
+                  </div>
+                  <span
+                    className={`min-check-sq ${paymentMethod === 'Wire T/T' ? 'is-checked' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <Check size={16} strokeWidth={2.8} />
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <footer className="min-chk-footer">
+              <div className="min-chk-total-col">
+                <span>Total</span>
+                <strong>{formatMoney(total)}</strong>
+              </div>
+              <button type="submit" className="min-black-cta min-place-order">
+                Place Order
+              </button>
+            </footer>
+          </form>
+        )}
+      </div>
     </div>
   )
 }

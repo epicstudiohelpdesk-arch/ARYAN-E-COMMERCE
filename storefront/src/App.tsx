@@ -523,7 +523,6 @@ function App() {
     }
     setCheckoutDone(null)
     setCart((current) => ({ ...current, [product.id]: existingQty + qty }))
-    notify(`${getLocalizedProductCopy(product, normalizedLang, dynamicProductMap[normalizedLang]).name} ${t.toasts.addedToCart}`)
   }
 
   const [heroCardIndex, setHeroCardIndex] = useState(0)
@@ -564,7 +563,6 @@ function App() {
     setFavorites((current) =>
       saved ? current.filter((id) => id !== product.id) : [...current, product.id],
     )
-    notify(saved ? t.toasts.removedWishlist : t.toasts.addedWishlist)
   }
 
   const setQuantity = (id: number, delta: number) => {
@@ -1160,6 +1158,7 @@ function App() {
                 onOpenProduct={openQuickView}
                 onContinueShopping={() => navigateTo('#/')}
                 onProceedCheckout={() => navigateTo('#/checkout')}
+                onOpenProfile={() => navigateTo('#/profile')}
               />
             )
           }
@@ -1175,6 +1174,11 @@ function App() {
                 freeShipThreshold={freeShippingThreshold}
                 defaultEmail={authEmail}
                 defaultName={authName}
+                savedAddresses={savedAddresses}
+                selectedAddressId={selectedAddressId}
+                onSelectAddress={setSelectedAddressId}
+                onOpenAddressModal={() => setAddressModalOpen(true)}
+                onOpenProfile={() => navigateTo('#/profile')}
                 formatMoney={formatMoney}
                 onUpdateQty={setQuantity}
                 onBackToCart={() => navigateTo('#/cart')}
