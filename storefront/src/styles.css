@@ -5644,6 +5644,12 @@ button:active, [role="button"]:active, .header-cat-btn:active {
   align-items: center;
   justify-content: center;
   padding: 0 20px;
+  will-change: transform;
+  transform: scale(1);
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.splash-screen.is-revealing .splash-center {
+  transform: scale(1.08);
 }
 .splash-gupta-lockup {
   width: 224px;
@@ -5651,62 +5657,139 @@ button:active, [role="button"]:active, .header-cat-btn:active {
   align-items: center;
   justify-content: flex-start;
   gap: 4px;
+  will-change: transform;
+  animation: splashLockupFlow 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-/* Pure GPU compositor morph: fixed 224px lockup means G starts dead-center at translateX(88px) with zero frame-0 jump */
-.splash-gupta-g {
+@keyframes splashLockupFlow {
+  0% {
+    transform: translate3d(0, 6px, 0) scale(0.95);
+  }
+  58% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, -1px, 0) scale(1.035);
+  }
+}
+/* Leading G: draws smoothly in center, then glides leftward in a continuous silk arc */
+.splash-gupta-g-wrap {
   width: 48px;
   height: 54px;
   flex-shrink: 0;
   transform-origin: center center;
   will-change: transform, opacity;
-  transform: translate3d(88px, 0, 0) scale(1.72);
-  animation: splashGuptaGMorph 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: splashGuptaGMorph 1.24s both;
 }
 @keyframes splashGuptaGMorph {
   0% {
-    opacity: 0.92;
-    transform: translate3d(88px, 0, 0) scale(1.72);
+    opacity: 0;
+    transform: translate3d(88px, 5px, 0) scale(1.84) rotate(-3.5deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  38% {
+  20% {
     opacity: 1;
-    transform: translate3d(88px, 0, 0) scale(1.72);
+    transform: translate3d(88px, 0, 0) scale(1.7) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+.splash-gupta-g {
+  width: 48px;
+  height: 54px;
+  display: block;
+  overflow: visible;
+}
+/* Flowing UPTA ribbon emerging smoothly from behind G without hard clip walls */
+.splash-gupta-rest-wrap {
+  width: 172px;
+  height: 54px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.splash-char-slot {
+  height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  opacity: 0;
+  animation: splashCharFlowIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) calc(0.26s + var(--char-i, 1) * 0.115s) both;
+}
+.splash-char-u { width: calc(172px * 51 / 184); }
+.splash-char-p { width: calc(172px * 47 / 184); }
+.splash-char-t { width: calc(172px * 42 / 184); }
+.splash-char-a { width: calc(172px * 44 / 184); }
+@keyframes splashCharFlowIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) scale(0.88);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
-/* Remaining UPTA letters use GPU clip-path + transform (zero layout reflow -> 60/120fps) */
-.splash-gupta-rest-wrap {
-  width: 172px;
+.splash-char-wave {
+  width: 100%;
+  height: 100%;
   display: inline-flex;
-  flex-shrink: 0;
-  will-change: clip-path, transform, opacity;
-  clip-path: inset(0 100% 0 0);
-  opacity: 0;
-  transform: translate3d(-14px, 0, 0);
-  animation: splashGuptaRestExpand 0.68s 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  align-items: center;
+  justify-content: center;
 }
-@keyframes splashGuptaRestExpand {
+.splash-gupta-char {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+/* Liquid SVG stroke-draw for each character path (opacity ramp prevents round-cap dots at 0%) */
+.splash-stroke {
+  stroke-dasharray: 105 108;
+  stroke-dashoffset: 105;
+  opacity: 0;
+}
+.splash-stroke-g {
+  animation: splashStrokeDraw 0.56s cubic-bezier(0.37, 0, 0.2, 1) 0s both;
+}
+.splash-stroke-u {
+  animation: splashStrokeDraw 0.58s cubic-bezier(0.37, 0, 0.2, 1) 0.37s both;
+}
+.splash-stroke-p {
+  animation: splashStrokeDraw 0.6s cubic-bezier(0.37, 0, 0.2, 1) 0.49s both;
+}
+.splash-stroke-t-top {
+  animation: splashStrokeDraw 0.42s cubic-bezier(0.37, 0, 0.2, 1) 0.61s both;
+}
+.splash-stroke-t-stem {
+  animation: splashStrokeDraw 0.46s cubic-bezier(0.37, 0, 0.2, 1) 0.73s both;
+}
+.splash-stroke-a-arch {
+  animation: splashStrokeDraw 0.54s cubic-bezier(0.37, 0, 0.2, 1) 0.73s both;
+}
+.splash-stroke-a-bar {
+  animation: splashStrokeDraw 0.38s cubic-bezier(0.37, 0, 0.2, 1) 0.94s both;
+}
+@keyframes splashStrokeDraw {
   0% {
-    clip-path: inset(0 100% 0 0);
     opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    stroke-dashoffset: 104;
   }
-  15% {
+  12% {
     opacity: 1;
+    stroke-dashoffset: 90;
   }
   100% {
-    clip-path: inset(0 0% 0 0);
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    stroke-dashoffset: 0;
   }
-}
-.splash-gupta-rest {
-  width: 172px;
-  height: 54px;
-  flex-shrink: 0;
-  display: block;
 }
 .splash-skyline-wrap {
   position: absolute;
