@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Briefcase,
   Check,
+  ChevronRight,
   LocateFixed,
   MapPin,
   Plus,
@@ -232,15 +233,240 @@ function getBrowserCoords(): Promise<{ lat: number; lng: number }> {
   })
 }
 
-function buildOsmEmbedUrl(lat: number, lng: number) {
-  const delta = 0.012
-  const bbox = [
-    (lng - delta).toFixed(5),
-    (lat - delta).toFixed(5),
-    (lng + delta).toFixed(5),
-    (lat + delta).toFixed(5),
-  ].join('%2C')
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(5)}%2C${lng.toFixed(5)}`
+const TILE_SIZE = 256
+
+function lngToWorldX(lng: number, zoom: number) {
+  return ((lng + 180) / 360) * Math.pow(2, zoom) * TILE_SIZE
+}
+
+function latToWorldY(lat: number, zoom: number) {
+  const clamped = Math.max(-85.0511, Math.min(85.0511, lat))
+  const rad = (clamped * Math.PI) / 180
+  return (
+    ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) *
+    Math.pow(2, zoom) *
+    TILE_SIZE
+  )
+}
+
+function worldPixelToLatLng(px: number, py: number, zoom: number) {
+  const worldSpan = Math.pow(2, zoom) * TILE_SIZE
+  const lng = (px / worldSpan) * 360 - 180
+  const n = Math.PI - (2 * Math.PI * py) / worldSpan
+  const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))
+  return {
+    lat: Math.max(-85.0511, Math.min(85.0511, lat)),
+    lng: ((((lng + 180) % 360) + 360) % 360) - 180,
+  }
+}
+
+type InteractiveDeliveryMapProps = {
+  lat: number
+  lng: number
+  detecting: boolean
+  geoError: string | null
+  onMovePin: (lat: number, lng: number) => void
+  onLocateMe: () => void
+}
+
+function InteractiveDeliveryMap({
+  lat,
+  lng,
+  detecting,
+  geoError,
+  onMovePin,
+  onLocateMe,
+}: InteractiveDeliveryMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: 390, height: 420 })
+  const [zoom, setZoom] = useState(16)
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  const [isDragging, setIsDragging] = useState(false)
+  const pointerStateRef = useRef<{
+    id: number
+    startX: number
+    startY: number
+    dx: number
+    dy: number
+  } | null>(null)
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        setSize({ width: rect.width, height: rect.height })
+      }
+    }
+    updateSize()
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateSize)
+      ro.observe(el)
+      return () => ro.disconnect()
+    }
+    window.addEventListener('resize', updateSize)
+    return () => window.removeEventListener('resize', updateSize)
+  }, [])
+
+  const worldCount = Math.pow(2, zoom)
+  const centerWorldX = lngToWorldX(lng, zoom) - dragOffset.x
+  const centerWorldY = latToWorldY(lat, zoom) - dragOffset.y
+  const topLeftX = centerWorldX - size.width / 2
+  const topLeftY = centerWorldY - size.height / 2
+
+  const startTx = Math.floor(topLeftX / TILE_SIZE)
+  const endTx = Math.floor((topLeftX + size.width) / TILE_SIZE)
+  const startTy = Math.max(0, Math.floor(topLeftY / TILE_SIZE))
+  const endTy = Math.min(worldCount - 1, Math.floor((topLeftY + size.height) / TILE_SIZE))
+
+  const tiles: Array<{ key: string; url: string; fallbackUrl: string; left: number; top: number }> = []
+  for (let tx = startTx; tx <= endTx; tx++) {
+    const wrappedX = ((tx % worldCount) + worldCount) % worldCount
+    for (let ty = startTy; ty <= endTy; ty++) {
+      tiles.push({
+        key: `${zoom}-${tx}-${ty}`,
+        url: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`,
+        fallbackUrl: `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`,
+        left: tx * TILE_SIZE - topLeftX,
+        top: ty * TILE_SIZE - topLeftY,
+      })
+    }
+  }
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    pointerStateRef.current = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dx: 0,
+      dy: 0,
+    }
+    setIsDragging(true)
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = pointerStateRef.current
+    if (!st || st.id !== e.pointerId) return
+    const dx = e.clientX - st.startX
+    const dy = e.clientY - st.startY
+    st.dx = dx
+    st.dy = dy
+    setDragOffset({ x: dx, y: dy })
+  }
+
+  const finishPointer = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const st = pointerStateRef.current
+    if (!st || st.id !== e.pointerId) return
+    pointerStateRef.current = null
+    setIsDragging(false)
+    setDragOffset({ x: 0, y: 0 })
+    if (cancelled) return
+
+    const movedDist = Math.hypot(st.dx, st.dy)
+    if (movedDist >= 6) {
+      const next = worldPixelToLatLng(
+        lngToWorldX(lng, zoom) - st.dx,
+        latToWorldY(lat, zoom) - st.dy,
+        zoom,
+      )
+      onMovePin(next.lat, next.lng)
+      return
+    }
+
+    const rect = containerRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const clickX = e.clientX - rect.left
+    const clickY = e.clientY - rect.top
+    const next = worldPixelToLatLng(
+      lngToWorldX(lng, zoom) - size.width / 2 + clickX,
+      latToWorldY(lat, zoom) - size.height / 2 + clickY,
+      zoom,
+    )
+    onMovePin(next.lat, next.lng)
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={`mwire-aa-map-box ${isDragging ? 'is-dragging' : ''}`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(e) => finishPointer(e, false)}
+      onPointerCancel={(e) => finishPointer(e, true)}
+      role="application"
+      aria-label="Interactive delivery location map — drag or tap to move pin"
+    >
+      <div className="mwire-aa-tiles-layer" aria-hidden="true">
+        {tiles.map((tile) => (
+          <img
+            key={tile.key}
+            src={tile.url}
+            alt=""
+            className="mwire-aa-map-tile"
+            style={{ transform: `translate3d(${tile.left}px, ${tile.top}px, 0)` }}
+            draggable={false}
+            onError={(e) => {
+              const img = e.currentTarget
+              if (img.dataset.fallbackApplied) return
+              img.dataset.fallbackApplied = '1'
+              img.src = tile.fallbackUrl
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Centered Google Maps style Pin Marker */}
+      <div className={`mwire-aa-center-pin ${isDragging ? 'is-lifted' : ''}`} aria-hidden="true">
+        <div className="mwire-aa-pin-bubble">Delivering here</div>
+        <svg className="mwire-aa-pin-svg" viewBox="0 0 36 46" fill="none">
+          <path
+            d="M18 1C8.61 1 1 8.61 1 18c0 12.1 15.2 26.2 16.05 26.97a1.4 1.4 0 0 0 1.9 0C19.8 44.2 35 30.1 35 18 35 8.61 27.39 1 18 1z"
+            fill="#EA4335"
+            stroke="#B31412"
+            strokeWidth="1.4"
+          />
+          <circle cx="18" cy="17.5" r="6" fill="#FFFFFF" />
+        </svg>
+        <span className="mwire-aa-pin-shadow" />
+      </div>
+
+      {/* Zoom & Locate Controls */}
+      <div className="mwire-aa-map-controls">
+        <div className="mwire-aa-zoom-stack">
+          <button
+            type="button"
+            className="mwire-aa-zoom-btn"
+            aria-label="Zoom in"
+            onClick={() => setZoom((z) => Math.min(18, z + 1))}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="mwire-aa-zoom-btn"
+            aria-label="Zoom out"
+            onClick={() => setZoom((z) => Math.max(4, z - 1))}
+          >
+            −
+          </button>
+        </div>
+        <button
+          type="button"
+          className="mwire-aa-recenter"
+          onClick={onLocateMe}
+          aria-label="Detect current GPS location"
+        >
+          <LocateFixed size={16} />
+          <span>{detecting ? 'Locating...' : 'Locate Me'}</span>
+        </button>
+      </div>
+
+      {geoError && <span className="mwire-aa-map-note">{geoError}</span>}
+    </div>
+  )
 }
 
 type PlaceSuggestion = {
@@ -492,6 +718,7 @@ export function MobileAddressModal({
               aria-modal="true"
               aria-label="Choose delivery location mode"
             >
+              <div className="mwire-locale-handle" aria-hidden="true" />
               <button
                 type="button"
                 className="mwire-locale-close mwire-choice-x"
@@ -761,6 +988,31 @@ export function MobileAddAddressPage({
     onSaveNewAddress(created)
   }
 
+  const reverseReqIdRef = useRef(0)
+
+  const handleMapPinMove = async (nextLat: number, nextLng: number) => {
+    const reqId = ++reverseReqIdRef.current
+    setGeoError(null)
+    setPinned((prev) => ({
+      ...prev,
+      lat: nextLat,
+      lng: nextLng,
+      streetArea: 'Updating pinned location...',
+    }))
+    const rev = await reverseGeocodeCoords(nextLat, nextLng, region.countryName)
+    if (reverseReqIdRef.current !== reqId) return
+    setPinned({
+      lat: rev.lat,
+      lng: rev.lng,
+      streetArea: rev.streetArea,
+      city: rev.city,
+      state: rev.state,
+      pincode: rev.pincode,
+      country: rev.country,
+      fullLine: rev.fullLine,
+    })
+  }
+
   return (
     <div className="mwire-add-addr-page">
       {/* Sticky Top Header + 20px Curved Location Searchbar */}
@@ -774,7 +1026,7 @@ export function MobileAddAddressPage({
             ref={searchInputRef}
             type="search"
             enterKeyHint="search"
-            placeholder="Search area, street name, city or pincode..."
+            placeholder="Search area, street or pincode..."
             value={query}
             onFocus={() => setStage('search')}
             onChange={(e) => {
@@ -807,8 +1059,14 @@ export function MobileAddAddressPage({
             disabled={detecting}
             onClick={() => detectCurrentOnPage()}
           >
-            <LocateFixed size={17} />
-            <span>{detecting ? 'Detecting your current location...' : 'Use my current location'}</span>
+            <span className="mwire-aa-gps-ico">
+              <LocateFixed size={17} />
+            </span>
+            <span className="mwire-aa-gps-copy">
+              <strong>{detecting ? 'Detecting your current location...' : 'Use my current location'}</strong>
+              <small>Auto-detect exact pin via GPS</small>
+            </span>
+            <ChevronRight size={16} className="mwire-aa-gps-chev" />
           </button>
 
           {searchingPlaces && (
@@ -824,7 +1082,9 @@ export function MobileAddAddressPage({
                   className="mwire-aa-sugg-row"
                   onClick={() => handleSelectSuggestion(s)}
                 >
-                  <MapPin size={17} className="mwire-aa-sugg-pin" />
+                  <span className="mwire-aa-sugg-pin-badge">
+                    <MapPin size={16} />
+                  </span>
                   <div className="mwire-aa-sugg-copy">
                     <strong>{s.title}</strong>
                     <small>{s.subtitle}</small>
@@ -882,7 +1142,9 @@ export function MobileAddAddressPage({
                     })
                   }
                 >
-                  <MapPin size={17} className="mwire-aa-sugg-pin" />
+                  <span className="mwire-aa-sugg-pin-badge">
+                    <MapPin size={16} />
+                  </span>
                   <div className="mwire-aa-sugg-copy">
                     <strong>{p.title}</strong>
                     <small>{p.subtitle}</small>
@@ -893,26 +1155,16 @@ export function MobileAddAddressPage({
           )}
         </div>
       ) : (
-        /* Map Mode: Live OpenStreetMap Preview + Bottom Deliver To Card + Add New Address Details */
+        /* Map Mode: Interactive Draggable & Tappable Google-style Map + Deliver To Dock */
         <div className="mwire-aa-map-stage">
-          <div className="mwire-aa-map-box">
-            <iframe
-              title="Delivery location map"
-              src={buildOsmEmbedUrl(pinned.lat, pinned.lng)}
-              className="mwire-aa-map-iframe"
-              loading="eager"
-            />
-            <button
-              type="button"
-              className="mwire-aa-recenter"
-              onClick={() => detectCurrentOnPage()}
-              aria-label="Detect current GPS location"
-            >
-              <LocateFixed size={17} />
-              <span>{detecting ? 'Locating...' : 'Locate Me'}</span>
-            </button>
-            {geoError && <span className="mwire-aa-map-note">{geoError}</span>}
-          </div>
+          <InteractiveDeliveryMap
+            lat={pinned.lat}
+            lng={pinned.lng}
+            detecting={detecting}
+            geoError={geoError}
+            onMovePin={handleMapPinMove}
+            onLocateMe={() => detectCurrentOnPage()}
+          />
 
           <div className="mwire-aa-bottom-dock">
             {/* Deliver To Card Directly Above Add New Address Details */}

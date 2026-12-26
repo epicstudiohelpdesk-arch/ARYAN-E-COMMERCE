@@ -989,7 +989,6 @@ function App() {
                 onSaveNewAddress={(newAddr) => {
                   setSavedAddresses((prev) => [newAddr, ...prev])
                   setSelectedAddressId(newAddr.id)
-                  setToast('Delivery address saved')
                   navigateTo('#/')
                 }}
               />
@@ -1117,10 +1116,33 @@ function App() {
               const related = products
                 .filter((p) => p.category === pdpProduct.category && p.id !== pdpProduct.id)
                 .slice(0, 5)
+              const q = search.trim().toLowerCase()
+              const searchedMatches = q
+                ? products.filter(
+                    (p) =>
+                      p.id !== pdpProduct.id &&
+                      `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(q),
+                  )
+                : []
+              const viewedOrSearched = [...recentlyViewedProducts, ...searchedMatches].filter(
+                (p, idx, arr) =>
+                  p.id !== pdpProduct.id && arr.findIndex((x) => x.id === p.id) === idx,
+              )
+              const relatedIds = new Set(related.map((r) => r.id))
+              const stillLooking =
+                viewedOrSearched.length > 0
+                  ? viewedOrSearched.slice(0, 5)
+                  : products
+                      .filter((p) => p.id !== pdpProduct.id && !relatedIds.has(p.id))
+                      .slice(0, 5)
+              const customerFirstName = userName ? userName.trim().split(/\s+/)[0] : null
               return (
                 <ProductDetailPage
                   product={pdpProduct}
                   relatedProducts={related}
+                  stillLookingProducts={stillLooking}
+                  customerFirstName={customerFirstName}
+                  favorites={favorites}
                   isFavorite={favorites.includes(pdpProduct.id)}
                   formatMoney={formatMoney}
                   onBackHome={() => navigateTo('#/')}
@@ -2227,7 +2249,19 @@ function App() {
             fill="#171c21"
           />
         </svg>
-        <div className="footer-garden-backdrop" aria-hidden="true" />
+        <div className="footer-garden-backdrop" aria-hidden="true">
+          <div className="footer-skyline-track">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <img
+                key={i}
+                src="/__uploads/footer-construction-skyline.png?v=2"
+                alt=""
+                className={`footer-skyline-tile ${i % 2 === 1 ? 'is-mirrored' : ''}`}
+                draggable={false}
+              />
+            ))}
+          </div>
+        </div>
         <div className="footer-top page-width footer-redesign-grid">
           <div className="footer-brand">
             <a
@@ -2304,36 +2338,80 @@ function App() {
             </p>
             <div className="footer-pay-badges">
               <span className="footer-pay-card" title="Visa">
-                <svg viewBox="0 0 48 16" width="38" height="14" aria-label="Visa">
-                  <text x="2" y="13" fill="#1434CB" fontFamily="Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize="14" letterSpacing="-0.5">VISA</text>
+                <svg viewBox="0 0 64 20" width="46" height="15" aria-label="Visa">
+                  <text
+                    x="32"
+                    y="16"
+                    textAnchor="middle"
+                    fill="#1A1F71"
+                    fontFamily="'Arial Black', Arial, sans-serif"
+                    fontWeight="900"
+                    fontStyle="italic"
+                    fontSize="16"
+                    letterSpacing="0.5"
+                  >
+                    VISA
+                  </text>
                 </svg>
               </span>
               <span className="footer-pay-card" title="Mastercard">
-                <svg viewBox="0 0 36 22" width="30" height="18" aria-label="Mastercard">
-                  <circle cx="13" cy="11" r="8" fill="#EB001B" />
-                  <circle cx="23" cy="11" r="8" fill="#F79E1B" fillOpacity="0.9" />
+                <svg viewBox="0 0 56 30" width="44" height="22" aria-label="Mastercard">
+                  <circle cx="21" cy="11" r="8.5" fill="#EB001B" />
+                  <circle cx="35" cy="11" r="8.5" fill="#F79E1B" fillOpacity="0.92" />
+                  <path
+                    d="M28 4.4a8.5 8.5 0 0 1 0 13.2 8.5 8.5 0 0 1 0-13.2z"
+                    fill="#FF5F00"
+                  />
+                  <text
+                    x="28"
+                    y="27"
+                    textAnchor="middle"
+                    fill="#111827"
+                    fontFamily="Arial, sans-serif"
+                    fontWeight="700"
+                    fontSize="6.5"
+                    letterSpacing="0.2"
+                  >
+                    mastercard
+                  </text>
                 </svg>
               </span>
               <span className="footer-pay-card" title="Apple Pay">
-                <svg viewBox="0 0 58 20" width="46" height="16" aria-label="Apple Pay">
-                  <path d="M13.6 6.2c-.6.7-1.6 1.3-2.6 1.2-.1-1 .4-2.1 1-2.7.6-.7 1.7-1.2 2.5-1.2.1 1-.3 2-.9 2.7zm.9 1.4c-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.3 2.8 2.2 1.1 0 1.6-.7 2.9-.7 1.4 0 1.8.7 3 .7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.6 0-2.2 1.8-3.3 1.9-3.4-1-1.6-2.7-1.7-3.1-1.7z" fill="#000" transform="translate(-1,-1) scale(0.82)" />
-                  <text x="19" y="14.5" fill="#000" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="11.5">Pay</text>
+                <svg viewBox="0 0 68 22" width="52" height="17" aria-label="Apple Pay">
+                  <path
+                    d="M15.8 5.2c-.6.7-1.6 1.3-2.5 1.2-.1-1 .4-2 1-2.6.6-.7 1.7-1.2 2.4-1.2.1 1-.3 2-.9 2.6zm.9 1.4c-1.4-.1-2.6.8-3.2.8-.7 0-1.7-.8-2.9-.8-1.5 0-2.8.9-3.6 2.2-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.4 0-2.1 1.7-3.1 1.8-3.2-1-1.5-2.6-1.7-3-1.7z"
+                    fill="#111827"
+                    transform="translate(2, 1) scale(0.84)"
+                  />
+                  <text
+                    x="25"
+                    y="15.5"
+                    fill="#111827"
+                    fontFamily="-apple-system, BlinkMacSystemFont, Arial, sans-serif"
+                    fontWeight="600"
+                    fontSize="12.5"
+                  >
+                    Pay
+                  </text>
                 </svg>
               </span>
               <span className="footer-pay-card" title="Google Pay">
-                <svg viewBox="0 0 56 20" width="46" height="16" aria-label="Google Pay">
-                  <path d="M14.2 10.2c0-.5 0-.9-.1-1.3H8.5v2.5h3.2c-.1.7-.6 1.4-1.2 1.8v1.5h2c1.1-1 1.7-2.6 1.7-4.5z" fill="#4285F4"/>
-                  <path d="M8.5 16c1.6 0 3-.5 4-1.4l-2-1.5c-.5.4-1.2.6-2 .6-1.5 0-2.8-1-3.3-2.4H3.2v1.6C4.2 14.8 6.2 16 8.5 16z" fill="#34A853"/>
-                  <path d="M5.2 11.3c-.1-.4-.2-.8-.2-1.3s.1-.9.2-1.3V7.1H3.2C2.7 8 2.5 9 2.5 10s.2 2 .7 2.9l2-1.6z" fill="#FBBC04"/>
-                  <path d="M8.5 6.3c.9 0 1.7.3 2.3.9l1.7-1.7C11.5 4.6 10.1 4 8.5 4 6.2 4 4.2 5.2 3.2 7.1l2 1.6c.5-1.4 1.8-2.4 3.3-2.4z" fill="#EA4335"/>
-                  <text x="19" y="14" fill="#3C4043" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="11">Pay</text>
+                <svg viewBox="0 0 70 22" width="54" height="17" aria-label="Google Pay">
+                  <path d="M16.2 11.2c0-.5 0-.9-.1-1.3H10.5v2.5h3.2c-.1.7-.6 1.4-1.2 1.8v1.5h2c1.1-1 1.7-2.6 1.7-4.5z" fill="#4285F4"/>
+                  <path d="M10.5 17c1.6 0 3-.5 4-1.4l-2-1.5c-.5.4-1.2.6-2 .6-1.5 0-2.8-1-3.3-2.4H5.2v1.6C6.2 15.8 8.2 17 10.5 17z" fill="#34A853"/>
+                  <path d="M7.2 12.3c-.1-.4-.2-.8-.2-1.3s.1-.9.2-1.3V8.1H5.2C4.7 9 4.5 10 4.5 11s.2 2 .7 2.9l2-1.6z" fill="#FBBC04"/>
+                  <path d="M10.5 7.3c.9 0 1.7.3 2.3.9l1.7-1.7C13.5 5.6 12.1 5 10.5 5 8.2 5 6.2 6.2 5.2 8.1l2 1.6c.5-1.4 1.8-2.4 3.3-2.4z" fill="#EA4335"/>
+                  <text
+                    x="22"
+                    y="15.2"
+                    fill="#3C4043"
+                    fontFamily="Arial, sans-serif"
+                    fontWeight="600"
+                    fontSize="12"
+                  >
+                    Pay
+                  </text>
                 </svg>
-              </span>
-              <span className="footer-pay-card is-wire" title="International Wire T/T">
-                <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-                  <path d="M8 1L1 5v1h14V5L8 1zm-5 6v5h2V7H3zm4 0v5h2V7H7zm4 0v5h2V7h-2zM1 13v2h14v-2H1z" fill="#0f172a"/>
-                </svg>
-                <b>WIRE T/T</b>
               </span>
             </div>
           </div>
@@ -3038,7 +3116,6 @@ function App() {
         onClose={() => setAddressModalOpen(false)}
         onSelectAddress={(id) => {
           setSelectedAddressId(id)
-          setToast('Delivery address updated')
         }}
         onDeleteAddress={(id) => {
           setSavedAddresses((prev) => {
@@ -3052,7 +3129,6 @@ function App() {
         onSaveDetectedAddress={(addr) => {
           setSavedAddresses((prev) => [addr, ...prev.slice(0, 7)])
           setSelectedAddressId(addr.id)
-          setToast('Current location selected')
         }}
         onStartAddFlow={(mode) => {
           setAddAddressMode(mode)

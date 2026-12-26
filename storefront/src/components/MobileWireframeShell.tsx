@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   Check,
   ChevronDown,
   ChevronRight,
@@ -11,7 +12,6 @@ import {
   Heart,
   HelpCircle,
   Home,
-  LayoutGrid,
   LogOut,
   MapPin,
   MessageSquare,
@@ -20,7 +20,6 @@ import {
   Search,
   ShoppingCart,
   SlidersHorizontal,
-  Sparkles,
   Star,
   TrendingUp,
   User,
@@ -161,6 +160,41 @@ function getVisibleCardTag(prod: Product): string | null {
   const raw = (prod.badge || '').trim()
   if (!raw || HIDDEN_CARD_TAGS.has(raw.toUpperCase())) return null
   return raw
+}
+
+const SEARCH_TICKER_TERMS = [
+  'Shovel Heads',
+  'Machetes',
+  'Pickaxes',
+  'Spading Forks',
+  'Eye Hoes',
+  'Sickles',
+  'Handles',
+]
+
+function SearchAnimatedPlaceholder({ visible }: { visible: boolean }) {
+  const [idx, setIdx] = useState(0)
+
+  useEffect(() => {
+    if (!visible) return
+    const timer = window.setInterval(() => {
+      setIdx((prev) => (prev + 1) % SEARCH_TICKER_TERMS.length)
+    }, 2200)
+    return () => window.clearInterval(timer)
+  }, [visible])
+
+  if (!visible) return null
+
+  return (
+    <span className="mwire-search-ticker" aria-hidden="true">
+      <span className="mwire-search-ticker-prefix">Search&nbsp;</span>
+      <span className="mwire-search-ticker-window">
+        <span key={idx} className="mwire-search-ticker-word">
+          &ldquo;{SEARCH_TICKER_TERMS[idx]}&rdquo;
+        </span>
+      </span>
+    </span>
+  )
 }
 
 function CartAddIcon() {
@@ -496,17 +530,18 @@ export function MobileAppHeader({
             onClick={() => onOpenSearchPage()}
           >
             <Search size={17} className="mwire-search-ico" />
-            <input
-              type="search"
-              readOnly
-              aria-label="Search Products"
-              placeholder={
-                isListening ? 'Listening... speak product name' : 'Search tools, SKUs, categories...'
-              }
-              value={search}
-              onClick={() => onOpenSearchPage()}
-              onFocus={() => onOpenSearchPage()}
-            />
+            <div className="mwire-search-input-wrap">
+              <input
+                type="search"
+                readOnly
+                aria-label="Search Products"
+                placeholder={isListening ? 'Listening... speak product name' : ''}
+                value={search}
+                onClick={() => onOpenSearchPage()}
+                onFocus={() => onOpenSearchPage()}
+              />
+              <SearchAnimatedPlaceholder visible={!search && !isListening} />
+            </div>
             {search && (
               <button
                 type="button"
@@ -622,7 +657,7 @@ export function MobileSearchPage({
   onSearchChange,
   onBack,
   onOpenCart,
-  onExploreAll,
+  onExploreAll: _onExploreAll,
   onSelectCategory,
   onOpenProduct,
   onAddToCart,
@@ -778,17 +813,18 @@ export function MobileSearchPage({
 
         <div className="mwire-search-pill">
           <Search size={17} className="mwire-search-ico" />
-          <input
-            ref={inputRef}
-            type="search"
-            enterKeyHint="search"
-            aria-label="Search tools, SKUs, categories"
-            placeholder={
-              isListening ? 'Listening... speak product name' : 'Search tools, SKUs, categories...'
-            }
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
+          <div className="mwire-search-input-wrap">
+            <input
+              ref={inputRef}
+              type="search"
+              enterKeyHint="search"
+              aria-label="Search tools, SKUs, categories"
+              placeholder={isListening ? 'Listening...' : ''}
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+            />
+            <SearchAnimatedPlaceholder visible={!search && !isListening} />
+          </div>
           {search && (
             <button
               type="button"
@@ -826,25 +862,20 @@ export function MobileSearchPage({
           aria-label={`Shopping cart with ${cartCount} items`}
           onClick={onOpenCart}
         >
+          <svg className="mwire-cart-corners" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+            <path d="M2 10V6A4 4 0 0 1 6 2H10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M28 2H32A4 4 0 0 1 36 6V10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M36 28V32A4 4 0 0 1 32 36H28" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M10 36H6A4 4 0 0 1 2 32V28" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
           <ShoppingCart size={18} strokeWidth={2} />
           {cartCount > 0 && <span className="mwire-bag-badge">{cartCount}</span>}
         </button>
       </form>
 
-      {(isListening || voiceError) && (
-        <div className={`mwire-voice-banner ${voiceError ? 'is-error' : 'is-live'}`}>
-          {isListening ? (
-            <>
-              <span className="mwire-eq-bars" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>Listening... speak a tool name, category, or SKU</span>
-            </>
-          ) : (
-            <span>{voiceError}</span>
-          )}
+      {voiceError && (
+        <div className="mwire-voice-banner is-error">
+          <span>{voiceError}</span>
         </div>
       )}
 
@@ -948,54 +979,84 @@ export function MobileSearchPage({
           <section className="mwire-sheet-sec">
             <div className="mwire-sheet-head">
               <h3>
-                <Sparkles size={14} /> Recommended Products
+                <Award size={15} /> Recommended Products
               </h3>
             </div>
             <div className="mwire-sp-hrow">
               {recommendedProducts.map((prod) => renderSearchProductCard(prod, 'sp-rec'))}
-              <button
-                type="button"
-                className="mwire-sp-explore-card is-rec"
-                onClick={onExploreAll}
-              >
-                <span className="mwire-sp-exp-ico">
-                  <LayoutGrid size={22} />
-                </span>
-                <strong>Explore All</strong>
-                <small>Browse full catalog</small>
-                <span className="mwire-sp-exp-arrow">
-                  <ChevronRight size={16} />
-                </span>
-              </button>
             </div>
           </section>
 
-          <section className="mwire-sheet-sec">
-            <div className="mwire-sheet-head">
+          <section className="mwire-sheet-sec mwire-sp-trending-sec">
+            <div className="mwire-sp-trending-bg" aria-hidden="true">
+              <span className="mwire-sp-orb mwire-sp-orb-a" />
+              <span className="mwire-sp-orb mwire-sp-orb-b" />
+              <span className="mwire-sp-beam" />
+            </div>
+            <div className="mwire-sheet-head mwire-sp-trending-head">
               <h3>
-                <TrendingUp size={14} /> Trending Products
+                <TrendingUp size={15} /> Trending Products
               </h3>
             </div>
             <div className="mwire-sp-hrow">
               {trendingProducts.map((prod) => renderSearchProductCard(prod, 'sp-trd'))}
-              <button
-                type="button"
-                className="mwire-sp-explore-card is-trend"
-                onClick={onExploreAll}
-              >
-                <span className="mwire-sp-exp-ico">
-                  <TrendingUp size={22} />
-                </span>
-                <strong>Explore All</strong>
-                <small>See all trending tools</small>
-                <span className="mwire-sp-exp-arrow">
-                  <ChevronRight size={16} />
-                </span>
-              </button>
             </div>
           </section>
         </div>
       )}
+
+      {/* Bottom Skyline & Rolling Ashoka Chakra Wheel */}
+      <div className="mwire-sp-chakra-dock" aria-hidden="true">
+        <div className="mwire-sp-skyline-track">
+          <img
+            src="/__uploads/search-skyline-construction.jpg"
+            alt=""
+            className="mwire-sp-skyline-bg"
+            draggable={false}
+          />
+          <img
+            src="/__uploads/search-skyline-construction.jpg"
+            alt=""
+            className="mwire-sp-skyline-bg is-mirrored"
+            draggable={false}
+          />
+          <img
+            src="/__uploads/search-skyline-construction.jpg"
+            alt=""
+            className="mwire-sp-skyline-bg"
+            draggable={false}
+          />
+        </div>
+        <div className="mwire-sp-chakra-mover">
+          <div className="mwire-sp-chakra-roller">
+            <svg className="mwire-sp-chakra-svg" viewBox="0 0 100 100" fill="none">
+              <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="3.2" />
+              <circle cx="50" cy="50" r="7.5" fill="currentColor" />
+              {Array.from({ length: 24 }).map((_, i) => (
+                <g key={i}>
+                  <line
+                    x1="50"
+                    y1="50"
+                    x2="50"
+                    y2="11"
+                    stroke="currentColor"
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                    transform={`rotate(${i * 15} 50 50)`}
+                  />
+                  <circle
+                    cx="50"
+                    cy="11.2"
+                    r="1.25"
+                    fill="currentColor"
+                    transform={`rotate(${i * 15 + 7.5} 50 50)`}
+                  />
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import {
-  Check,
   ChevronDown,
   ChevronRight,
   Heart,
   Headphones,
   RotateCcw,
   ShieldCheck,
-  ShoppingCart,
   Star,
   Truck,
-  ZoomIn,
 } from 'lucide-react'
 import { photo, type Product } from '../data'
 
 type ProductDetailPageProps = {
   product: Product
   relatedProducts: Product[]
+  stillLookingProducts: Product[]
+  customerFirstName?: string | null
+  favorites?: number[]
   isFavorite: boolean
   formatMoney: (usd: number) => string
   onBackHome: () => void
@@ -27,12 +27,22 @@ type ProductDetailPageProps = {
   onOpenProduct: (product: Product) => void
 }
 
-const FINISH_OPTIONS = [
-  { name: 'Factory Red / Steel', hex: '#d9482b' },
-  { name: 'Forged Matte Black', hex: '#1e293b' },
-  { name: 'Natural Ash / Steel', hex: '#c28e5c' },
-  { name: 'Export Cobalt', hex: '#1d4ed8' },
-]
+function CartPlusIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 5.5h2.2l1.9 8.2a1.4 1.4 0 0 0 1.37 1.08h7.7a1.4 1.4 0 0 0 1.36-1.05l1.05-3.93H6.2"
+        stroke="currentColor"
+        strokeWidth="1.95"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="8.6" cy="19" r="1.45" fill="currentColor" />
+      <circle cx="15.4" cy="19" r="1.45" fill="currentColor" />
+      <path d="M18.5 2.5v6M15.5 5.5h6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 const SAMPLE_REVIEWS = [
   {
@@ -77,6 +87,9 @@ const DEFAULT_FAQS = [
 export function ProductDetailPage({
   product,
   relatedProducts,
+  stillLookingProducts,
+  customerFirstName,
+  favorites = [],
   isFavorite,
   formatMoney,
   onBackHome,
@@ -86,8 +99,6 @@ export function ProductDetailPage({
   onToggleFavorite,
   onOpenProduct,
 }: ProductDetailPageProps) {
-  const [qty, setQty] = useState(1)
-  const [selectedFinish, setSelectedFinish] = useState(0)
   const [activeThumb, setActiveThumb] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const [openAccordion, setOpenAccordion] = useState<'specs' | 'box' | null>('specs')
@@ -134,14 +145,35 @@ export function ProductDetailPage({
         <div className="pdp-gallery">
           <div className={`pdp-main-image ${zoomed ? 'is-zoomed' : ''}`}>
             {hasDiscount && <span className="pdp-discount-badge">-{discountPct}%</span>}
+            <button
+              type="button"
+              className={`pdp-image-wish-btn ${isFavorite ? 'is-active' : ''}`}
+              aria-label="Save to wishlist"
+              onClick={() => onToggleFavorite(product.id)}
+            >
+              <Heart size={18} fill={isFavorite ? '#e11d48' : 'none'} />
+            </button>
             <img src={thumbs[activeThumb]} alt={product.name} />
             <button
               type="button"
               className="pdp-zoom-btn"
-              aria-label="Toggle zoom"
+              aria-label="Toggle expand"
               onClick={() => setZoomed((z) => !z)}
             >
-              <ZoomIn size={16} />
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 4h6v6" />
+                <path d="M10 20H4v-6" />
+              </svg>
             </button>
           </div>
           <div className="pdp-thumbs">
@@ -160,15 +192,12 @@ export function ProductDetailPage({
 
         {/* Right: Buy Box */}
         <div className="pdp-buybox">
-          <div className="pdp-sku-line">
-            <span>SKU: {product.sku}</span>
-            <span>·</span>
-            <span className={product.stock > 0 ? 'in-stock' : 'out-stock'}>
-              {product.stock > 0 ? `In Stock (${product.stock} units)` : 'Out of Stock'}
+          <div className="pdp-title-row">
+            <h1 className="pdp-title">{product.name}</h1>
+            <span className={product.stock > 0 ? 'pdp-low-stock-tag' : 'pdp-out-stock-tag'}>
+              {product.stock > 0 ? 'Only few left' : 'Out of Stock'}
             </span>
           </div>
-
-          <h1 className="pdp-title">{product.name}</h1>
 
           <div className="pdp-rating-row">
             <div className="pdp-stars" aria-label={`Rated ${product.rating} out of 5`}>
@@ -182,9 +211,9 @@ export function ProductDetailPage({
               ))}
             </div>
             <span className="pdp-rating-score">{product.rating.toFixed(1)}</span>
-            <a href="#pdp-reviews" className="pdp-review-link">
+            <span className="pdp-review-link">
               ({reviewCount} Reviews)
-            </a>
+            </span>
           </div>
 
           <div className="pdp-price-block">
@@ -199,76 +228,30 @@ export function ProductDetailPage({
             )}
           </div>
 
-          <div className="pdp-variant-block">
-            <label>
-              Finish: <strong>{FINISH_OPTIONS[selectedFinish].name}</strong>
-            </label>
-            <div className="pdp-swatches">
-              {FINISH_OPTIONS.map((opt, idx) => (
-                <button
-                  type="button"
-                  key={opt.name}
-                  title={opt.name}
-                  className={`pdp-swatch ${selectedFinish === idx ? 'is-active' : ''}`}
-                  style={{ background: opt.hex }}
-                  onClick={() => setSelectedFinish(idx)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="pdp-qty-block">
-            <label>Quantity:</label>
-            <div className="pdp-qty-stepper">
-              <button
-                type="button"
-                aria-label="Decrease quantity"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-              >
-                −
-              </button>
-              <span>{qty}</span>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                onClick={() => setQty((q) => q + 1)}
-              >
-                +
-              </button>
-            </div>
-          </div>
-
           <div className="pdp-cta-stack">
             <div className="pdp-cta-row">
               <button
                 type="button"
-                className="pdp-btn-primary"
-                onClick={() => onAddToCart(product, qty)}
+                className="pdp-btn-primary pdp-btn-buy-dark"
+                onClick={() => onBuyNow(product, 1)}
               >
-                <ShoppingCart size={18} /> Add to Cart
+                Buy Now
               </button>
               <button
                 type="button"
-                className={`pdp-btn-wish ${isFavorite ? 'is-active' : ''}`}
-                aria-label="Save to wishlist"
-                onClick={() => onToggleFavorite(product.id)}
+                className="pdp-btn-wish"
+                aria-label="Add to cart"
+                onClick={() => onAddToCart(product, 1)}
               >
-                <Heart size={19} fill={isFavorite ? '#e11d48' : 'none'} />
+                <CartPlusIcon size={21} />
               </button>
             </div>
-            <button
-              type="button"
-              className="pdp-btn-secondary"
-              onClick={() => onBuyNow(product, qty)}
-            >
-              Buy Now
-            </button>
           </div>
 
           <div className="pdp-delivery-note">
-            <Check size={15} />
+            <Truck size={15} className="pdp-delivery-icon" />
             <span>
-              Order now to get it by <strong>{deliveryStart} – {deliveryEnd}</strong>
+              Order now for delivery by <strong>{deliveryStart} – {deliveryEnd}</strong>
             </span>
           </div>
         </div>
@@ -394,8 +377,29 @@ export function ProductDetailPage({
                   <strong>{rev.title}</strong>
                 </div>
                 <p>{rev.body}</p>
-                <small>
-                  {rev.author} · <span className="verified">Verified Purchase</span>
+                <small className="pdp-review-author">
+                  <span>{rev.author}</span>
+                  <svg
+                    className="pdp-meta-verified"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    aria-label="Verified"
+                    role="img"
+                  >
+                    <path
+                      fill="#0084ff"
+                      d="M12 1.5l2.4 2.1 3.1-.6 1.1 3 2.9 1.4-.5 3.1 1.9 2.5-1.9 2.5.5 3.1-2.9 1.4-1.1 3-3.1-.6L12 22.5l-2.4-2.1-3.1.6-1.1-3-2.9-1.4.5-3.1L1.1 13 3 10.5l-.5-3.1 2.9-1.4 1.1-3 3.1.6L12 1.5z"
+                    />
+                    <path
+                      d="M8.5 12.2l2.3 2.3 4.8-5"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </small>
               </article>
             ))}
@@ -403,7 +407,7 @@ export function ProductDetailPage({
         </section>
 
         {/* Column 3: FAQ */}
-        <section className="pdp-info-card">
+        <section className="pdp-info-card pdp-faq-card">
           <h3>Frequently Asked Questions</h3>
           <div className="pdp-faq-list">
             {DEFAULT_FAQS.map((item, idx) => (
@@ -428,9 +432,6 @@ export function ProductDetailPage({
         <section className="pdp-related">
           <div className="pdp-related-head">
             <h3>Related Products</h3>
-            <button type="button" onClick={() => onSelectCategory(product.category)}>
-              View all in {product.category} <ChevronRight size={15} />
-            </button>
           </div>
           <div className="pdp-related-grid">
             {relatedProducts.slice(0, 5).map((rel) => (
@@ -462,12 +463,70 @@ export function ProductDetailPage({
                       aria-label={`Add ${rel.name} to cart`}
                       onClick={() => onAddToCart(rel, 1)}
                     >
-                      <ShoppingCart size={15} />
+                      <CartPlusIcon size={16} />
                     </button>
                   </div>
                 </div>
               </article>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* Still Looking For This (Trending Now Style - Below Related Products) */}
+      {stillLookingProducts.length > 0 && (
+        <section className="pdp-trending-like">
+          <div className="pdp-trending-motion-bg" aria-hidden="true">
+            <span className="pdp-motion-orb pdp-motion-orb-a" />
+            <span className="pdp-motion-orb pdp-motion-orb-b" />
+            <span className="pdp-motion-beam" />
+          </div>
+          <div className="pdp-trending-like-head">
+            <h3>
+              {customerFirstName
+                ? `${customerFirstName}, still looking for this?`
+                : 'Are you still looking for this?'}
+            </h3>
+          </div>
+          <div className="pdp-trending-like-strip">
+            {stillLookingProducts.slice(0, 6).map((item) => {
+              const isItemFav = favorites.includes(item.id)
+              return (
+                <article key={`still-${item.id}`} className="pdp-trending-like-card">
+                  <div className="pdp-trending-like-media" onClick={() => onOpenProduct(item)}>
+                    <span className="pdp-trending-like-rate">
+                      <Star size={10} fill="#f0b526" stroke="#f0b526" />
+                      {item.rating.toFixed(1)}({item.reviews})
+                    </span>
+                    <button
+                      type="button"
+                      className={`pdp-trending-like-heart ${isItemFav ? 'is-active' : ''}`}
+                      aria-label={isItemFav ? 'Remove from saved' : 'Save product'}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onToggleFavorite(item.id)
+                      }}
+                    >
+                      <Heart size={16} strokeWidth={2.1} fill={isItemFav ? '#e1444b' : 'none'} />
+                    </button>
+                    <img src={photo(item.image, 360)} alt={item.name} loading="lazy" draggable={false} />
+                  </div>
+                  <button
+                    type="button"
+                    className="pdp-trending-like-title"
+                    onClick={() => onOpenProduct(item)}
+                  >
+                    {item.name}
+                  </button>
+                  <div className="pdp-trending-like-price">
+                    <strong>{formatMoney(item.price)}</strong>
+                    {typeof item.oldPrice === 'number' && item.oldPrice > item.price && (
+                      <del>{formatMoney(item.oldPrice)}</del>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
           </div>
         </section>
       )}
