@@ -2216,6 +2216,17 @@ function App() {
         className={`footer ${routeHash === '#/search' || routeHash === '#/add-address' ? 'mwire-hide-on-search' : ''}`}
         id="footer"
       >
+        <svg
+          className="footer-uneven-top"
+          viewBox="0 0 1440 48"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 48 H1440 V20 C1355 4, 1245 38, 1130 14 C1010 2, 900 36, 780 16 C645 2, 525 38, 395 16 C265 2, 130 34, 0 14 Z"
+            fill="#171c21"
+          />
+        </svg>
         <div className="footer-garden-backdrop" aria-hidden="true">
           <img src="/__uploads/footer-construction-skyline.png?v=2" alt="" loading="lazy" />
         </div>
