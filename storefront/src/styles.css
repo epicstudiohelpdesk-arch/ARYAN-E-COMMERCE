@@ -1621,7 +1621,7 @@ img { display: block; max-width: 100%; }
   overflow-x: clip;
   overflow-y: visible;
   min-height: 430px;
-  margin-top: 32px;
+  margin-top: 164px;
   padding-top: 12px;
   border-top: 0;
   display: flex;
@@ -1647,23 +1647,19 @@ img { display: block; max-width: 100%; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  top: auto;
+  bottom: calc(100% + 10px);
   width: 100%;
-  overflow: hidden;
-  z-index: 1;
+  height: 168px;
+  overflow: visible;
+  z-index: 2;
   pointer-events: none;
-  opacity: 0.14;
-  -webkit-mask-image: linear-gradient(to top, #000 50%, rgba(0, 0, 0, 0.4) 84%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 50%, rgba(0, 0, 0, 0.4) 84%, transparent 100%);
-}
-.footer-garden-backdrop img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 290px;
-  object-fit: cover;
-  object-position: bottom center;
-  filter: brightness(0.7) contrast(1.08);
+  opacity: 1;
+  background-image: url('/__uploads/footer-construction-skyline.png?v=2');
+  background-repeat: repeat-x;
+  background-position: bottom center;
+  background-size: auto 100%;
+  filter: grayscale(1) invert(0.94) contrast(1.08);
 }
 
 /* ================= Mobile-Native Platform & Compact Mobile UX ================= */
@@ -4704,7 +4700,8 @@ button:active, [role="button"]:active, .header-cat-btn:active {
   /* Full Responsive Mobile Footer: Balanced 2-Col Links, Zero Gaps & Flush Bottom Monolith */
   .footer {
     min-height: auto;
-    padding-top: 18px;
+    margin-top: 134px;
+    padding-top: 14px;
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   }
   .footer-top,
@@ -4785,8 +4782,10 @@ button:active, [role="button"]:active, .header-cat-btn:active {
   }
   .footer-garden-backdrop {
     display: block !important;
-    bottom: 0;
-    opacity: 0.11;
+    top: auto;
+    bottom: calc(100% + 10px);
+    height: 132px;
+    opacity: 1;
   }
   .footer-bottom {
     padding: 14px 0 10px;

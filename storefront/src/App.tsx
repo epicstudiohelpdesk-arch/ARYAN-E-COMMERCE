@@ -2227,9 +2227,7 @@ function App() {
             fill="#171c21"
           />
         </svg>
-        <div className="footer-garden-backdrop" aria-hidden="true">
-          <img src="/__uploads/footer-construction-skyline.png?v=2" alt="" loading="lazy" />
-        </div>
+        <div className="footer-garden-backdrop" aria-hidden="true" />
         <div className="footer-top page-width footer-redesign-grid">
           <div className="footer-brand">
             <a
