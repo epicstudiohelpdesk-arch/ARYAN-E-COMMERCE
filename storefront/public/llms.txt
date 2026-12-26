@@ -1,0 +1,22 @@
+# GuptaForge
+
+> Factory-direct forged carbon & 65Mn spring-steel agricultural, garden, and construction hardware exporter.
+
+GuptaForge supplies commercial-grade stamped and drop-forged hand tools globally, supporting both single-carton orders and 20ft / 40ft FCL container dispatches with OEM powder-coat finishes and private-label stamping.
+
+## Core Product Categories
+- **Shovel Heads**: Forged carbon-steel square and pointed shovel heads (e.g., Junqiao JQ-S501, JQ-S503-2, JQ-AL510 aluminum grain scoops)
+- **Handle Shovels**: Complete factory-fitted ash and fiberglass-handle contractor shovels
+- **Forks**: 4-tine spading & digging forks (e.g., Junqiao JQ-F102MY)
+- **Machetes**: 65Mn tempered full-tang agricultural & clearing machetes (e.g., Junqiao JQ-M204)
+- **Pickaxes & Small Pickaxe / Hoe**: Heavy rail-steel & drop-forged pickaxes and mattocks (e.g., Junqiao JQ-P401, JQ-SP01)
+- **Hoes & Eye Hoes**: Forged OEM pattern eye hoes and garden hoes (e.g., Junqiao JQ-H301, JQ-HK004-2)
+- **Handles & Sickles**: Export hardwood handles and serrated harvesting sickles
+
+## Trade & Quality Specifications
+- Steel Grades: High-carbon tool steel & 65Mn tempered spring steel (heat-treated for impact resistance and edge retention)
+- Packaging: Export-grade reinforced cartons and woven bundles engineered for 20ft / 40ft FCL container efficiency
+- Support: 30-day replacement guarantee on verified manufacturing defects and 24/7 export dispatch coordination
+
+## Canonical URL
+- Storefront: https://aryancommerce.vercel.app/

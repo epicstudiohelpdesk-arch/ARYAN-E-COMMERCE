@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { FooterMonolith } from './components/FooterMonolith'
 import {
   MobileAddAddressPage,
@@ -83,7 +83,9 @@ import {
   type UIStrings,
 } from './i18n'
 import { useStoreSync } from '../shared/useStoreSync'
-import { ProductDetailPage } from './components/ProductDetailPage'
+const ProductDetailPage = lazy(() =>
+  import('./components/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+)
 import {
   CartPage,
   CategoryPage,
@@ -1137,30 +1139,32 @@ function App() {
                       .slice(0, 5)
               const customerFirstName = userName ? userName.trim().split(/\s+/)[0] : null
               return (
-                <ProductDetailPage
-                  product={pdpProduct}
-                  relatedProducts={related}
-                  stillLookingProducts={stillLooking}
-                  customerFirstName={customerFirstName}
-                  favorites={favorites}
-                  isFavorite={favorites.includes(pdpProduct.id)}
-                  formatMoney={formatMoney}
-                  onBackHome={() => navigateTo('#/')}
-                  onSelectCategory={(cat) => {
-                    navigateTo('#/')
-                    selectCategoryAndScroll(cat)
-                  }}
-                  onAddToCart={(prod, qty) => addToCart(prod, qty)}
-                  onBuyNow={(prod, qty) => {
-                    addToCart(prod, qty)
-                    navigateTo('#/checkout')
-                  }}
-                  onToggleFavorite={(id) => {
-                    const p = products.find((x) => x.id === id)
-                    if (p) toggleFavorite(p)
-                  }}
-                  onOpenProduct={openQuickView}
-                />
+                <Suspense fallback={null}>
+                  <ProductDetailPage
+                    product={pdpProduct}
+                    relatedProducts={related}
+                    stillLookingProducts={stillLooking}
+                    customerFirstName={customerFirstName}
+                    favorites={favorites}
+                    isFavorite={favorites.includes(pdpProduct.id)}
+                    formatMoney={formatMoney}
+                    onBackHome={() => navigateTo('#/')}
+                    onSelectCategory={(cat) => {
+                      navigateTo('#/')
+                      selectCategoryAndScroll(cat)
+                    }}
+                    onAddToCart={(prod, qty) => addToCart(prod, qty)}
+                    onBuyNow={(prod, qty) => {
+                      addToCart(prod, qty)
+                      navigateTo('#/checkout')
+                    }}
+                    onToggleFavorite={(id) => {
+                      const p = products.find((x) => x.id === id)
+                      if (p) toggleFavorite(p)
+                    }}
+                    onOpenProduct={openQuickView}
+                  />
+                </Suspense>
               )
             }
           }

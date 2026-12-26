@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ChevronDown,
   ChevronRight,
@@ -123,6 +123,76 @@ export function ProductDetailPage({
   })
 
   const reviewCount = Number(product.reviews) || 24
+
+  useEffect(() => {
+    const prevTitle = document.title
+    const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    const prevDesc = metaDesc?.getAttribute('content') || ''
+
+    document.title = `${product.name} | GuptaForge`
+    if (metaDesc && product.description) {
+      metaDesc.setAttribute('content', product.description.slice(0, 155))
+    }
+
+    const scriptId = 'pdp-product-jsonld'
+    let ldEl = document.getElementById(scriptId) as HTMLScriptElement | null
+    if (!ldEl) {
+      ldEl = document.createElement('script')
+      ldEl.id = scriptId
+      ldEl.type = 'application/ld+json'
+      document.head.appendChild(ldEl)
+    }
+    ldEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Product',
+          name: product.name,
+          sku: product.sku,
+          image: [mainImg],
+          description: product.description,
+          category: product.category,
+          brand: {
+            '@type': 'Brand',
+            name: 'GuptaForge',
+          },
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'USD',
+            price: product.price,
+            availability:
+              product.stock > 0
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+          },
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: product.rating,
+            reviewCount,
+          },
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: DEFAULT_FAQS.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.a,
+            },
+          })),
+        },
+      ],
+    })
+
+    return () => {
+      document.title = prevTitle
+      if (metaDesc && prevDesc) {
+        metaDesc.setAttribute('content', prevDesc)
+      }
+      document.getElementById(scriptId)?.remove()
+    }
+  }, [product, mainImg, reviewCount])
 
   return (
     <div className="pdp-page page-width">
@@ -530,6 +600,49 @@ export function ProductDetailPage({
           </div>
         </section>
       )}
+
+      {/* AEO / GEO Answer-First Factory Specification Table */}
+      <section className="pdp-aeo-section" aria-label="Technical Export Summary">
+        <h3>Factory Export &amp; Specification Summary</h3>
+        <p className="pdp-aeo-summary">
+          <strong>{product.name}</strong> ({product.sku}) is manufactured by GuptaForge from
+          heat-treated high-carbon and 65Mn spring steel under the {product.category} line. Supplied
+          as {product.fit}, every unit ships factory-direct with OEM finish support, 20ft/40ft FCL
+          loading compatibility, and a 30-day defect replacement guarantee.
+        </p>
+        <div className="pdp-aeo-table-wrap">
+          <table className="pdp-aeo-table">
+            <tbody>
+              <tr>
+                <th scope="row">Model / SKU</th>
+                <td>{product.sku}</td>
+              </tr>
+              <tr>
+                <th scope="row">Category</th>
+                <td>{product.category}</td>
+              </tr>
+              <tr>
+                <th scope="row">Steel Grade</th>
+                <td>High-Carbon / 65Mn Tempered Spring Steel</td>
+              </tr>
+              <tr>
+                <th scope="row">Spec &amp; Container Fit</th>
+                <td>{product.fit}</td>
+              </tr>
+              <tr>
+                <th scope="row">Finish &amp; OEM Options</th>
+                <td>Corrosion-Resistant Powder Coat · Private-Label Stamping</td>
+              </tr>
+              <tr>
+                <th scope="row">Dispatch &amp; Warranty</th>
+                <td>
+                  Direct Factory Dispatch ({deliveryStart} – {deliveryEnd}) · 30-Day Replacement
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   )
 }

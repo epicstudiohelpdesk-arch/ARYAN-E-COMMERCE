@@ -1399,6 +1399,7 @@ img { display: block; max-width: 100%; }
 }
 .pdp-related-grid::-webkit-scrollbar { display: none; }
 .pdp-rel-card {
+  contain: layout style;
   flex: 0 0 190px;
   min-width: 0;
   border: 1px solid #e2e8f0;
@@ -1635,6 +1636,59 @@ img { display: block; max-width: 100%; }
 .pdp-rel-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
 .pdp-rel-cart { width: 32px; height: 32px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; display: grid; place-items: center; cursor: pointer; }
 .pdp-rel-cart:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Additive AEO / GEO Spec Table on Product Page */
+.pdp-aeo-section {
+  margin-top: 28px;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+.pdp-aeo-section h3 {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.pdp-aeo-summary {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: #334155;
+}
+.pdp-aeo-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.pdp-aeo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: left;
+}
+.pdp-aeo-table th,
+.pdp-aeo-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+.pdp-aeo-table tr:last-child th,
+.pdp-aeo-table tr:last-child td {
+  border-bottom: 0;
+}
+.pdp-aeo-table th {
+  width: 34%;
+  font-weight: 700;
+  color: #475569;
+  background: #f8fafc;
+}
+.pdp-aeo-table td {
+  font-weight: 600;
+  color: #0f172a;
+}
 
 /* ================= Cart, Checkout & Orders Pages ================= */
 .ecom-page { padding: 24px 0 54px; }
@@ -2948,6 +3002,7 @@ button:active, [role="button"]:active, .header-cat-btn:active {
   gap: 16px 14px;
 }
 .mwire-grid-card {
+  contain: layout style;
   padding: 10px;
   border: 1px solid #e6e9ec;
   border-radius: 12px;
@@ -6518,27 +6573,6 @@ button:active, [role="button"]:active, .header-cat-btn:active {
     opacity: 1;
     stroke-dashoffset: 0;
   }
-}
-.splash-skyline-wrap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
-  pointer-events: none;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  opacity: 1;
-}
-.splash-skyline-img {
-  width: 100%;
-  height: auto;
-  max-height: 40vh;
-  object-fit: cover;
-  object-position: bottom center;
-  display: block;
-  opacity: 0.94;
 }
 .splash-iris-ring {
   position: fixed;
