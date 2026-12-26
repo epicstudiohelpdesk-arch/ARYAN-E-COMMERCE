@@ -1097,10 +1097,12 @@ export function MobileHomeFeed({
       if (adPausedRef.current) return
       const track = adTrackRef.current
       if (!track) return
+      const pad = parseFloat(window.getComputedStyle(track).paddingLeft) || 16
       setActiveAdIdx((prev) => {
         const next = (prev + 1) % promoAdCards.length
         const target = track.children[next] as HTMLElement | undefined
-        const left = target ? Math.max(0, target.offsetLeft - 16) : next * track.clientWidth
+        const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
+        const left = next === 0 ? 0 : target ? Math.min(maxLeft, Math.max(0, target.offsetLeft - pad)) : next * track.clientWidth
         track.scrollTo({ left, behavior: 'smooth' })
         return next
       })
@@ -1112,8 +1114,10 @@ export function MobileHomeFeed({
     setActiveAdIdx(idx)
     const track = adTrackRef.current
     if (track) {
+      const pad = parseFloat(window.getComputedStyle(track).paddingLeft) || 16
       const target = track.children[idx] as HTMLElement | undefined
-      const left = target ? Math.max(0, target.offsetLeft - 16) : idx * track.clientWidth
+      const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
+      const left = idx === 0 ? 0 : target ? Math.min(maxLeft, Math.max(0, target.offsetLeft - pad)) : idx * track.clientWidth
       track.scrollTo({ left, behavior: 'smooth' })
     }
   }
@@ -1162,10 +1166,12 @@ export function MobileHomeFeed({
       if (offerPausedRef.current) return
       const track = offerTrackRef.current
       if (!track) return
+      const pad = parseFloat(window.getComputedStyle(track).paddingLeft) || 16
       setActiveOfferIdx((prev) => {
         const next = (prev + 1) % exclusiveOffers.length
         const target = track.children[next] as HTMLElement | undefined
-        const left = target ? Math.max(0, target.offsetLeft - 16) : next * track.clientWidth
+        const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
+        const left = next === 0 ? 0 : target ? Math.min(maxLeft, Math.max(0, target.offsetLeft - pad)) : next * track.clientWidth
         track.scrollTo({ left, behavior: 'smooth' })
         return next
       })
@@ -1177,8 +1183,10 @@ export function MobileHomeFeed({
     setActiveOfferIdx(idx)
     const track = offerTrackRef.current
     if (track) {
+      const pad = parseFloat(window.getComputedStyle(track).paddingLeft) || 16
       const target = track.children[idx] as HTMLElement | undefined
-      const left = target ? Math.max(0, target.offsetLeft - 16) : idx * track.clientWidth
+      const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
+      const left = idx === 0 ? 0 : target ? Math.min(maxLeft, Math.max(0, target.offsetLeft - pad)) : idx * track.clientWidth
       track.scrollTo({ left, behavior: 'smooth' })
     }
   }
